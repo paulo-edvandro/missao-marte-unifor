@@ -1,6 +1,6 @@
 # Missão Marte — Evolução Arquitetural
 
-Repositório acadêmico da equipe **Lucas, Emerson e Paulo**. O jogo Java de console será evoluído por fases, até cliente gráfico, Android e servidor independente. **Neste momento, `entrega/` contém somente preparação documental**: ainda não há aplicação, Gradle Wrapper, testes ou comandos de build neste repositório.
+Repositório acadêmico da equipe **Lucas, Emerson e Paulo**. O jogo Java de console será evoluído por fases, até cliente gráfico, Android e servidor independente. A preparação documental foi publicada em `main`. Na branch `feat/servidor-base`, está implementado o [servidor independente da Fase 5](exercicio10/fases/fase-05-servidor-ranking/servidor/README.md). As demais fases e o cliente ainda não foram implementados neste repositório.
 
 ## Documentos
 
@@ -11,7 +11,7 @@ Repositório acadêmico da equipe **Lucas, Emerson e Paulo**. O jogo Java de con
 
 ## Ambiente
 
-O trabalho exige **JDK 17**. Em 16/11/2026, neste terminal, `JAVA_HOME`, `java -version` e `javac -version` indicaram Temurin 17.0.21. A máquina também tem Java 25; cada terminal e build futuro precisará confirmar a JVM efetiva. A presença do JDK 17 não valida um build que ainda não existe em `entrega/`.
+O trabalho exige **JDK 17**. Em 16/11/2026, neste terminal, `JAVA_HOME`, `java -version` e `javac -version` indicaram Temurin 17.0.21. A máquina também tem Java 25; cada terminal e build futuro precisará confirmar a JVM efetiva. A verificação do novo build do servidor está no README da pasta `servidor/`.
 
 ## Fontes e responsabilidades
 
@@ -19,4 +19,4 @@ A entrega anterior está em `../anterior/` apenas no workspace local. A [fonte o
 
 **Lucas** conduz arquitetura, regras do jogo, Gradle e regra da melhoria final. **Emerson** conduz libGDX, interface e Android. **Paulo** conduz servidor Spring Boot e integração, participa das decisões arquiteturais e coordena esta preparação. Autoria da entrega anterior e trabalho novo são registrados separadamente.
 
-Nenhuma pasta de fase foi criada. Cada fase futura terá instruções e evidências próprias quando for autorizada e realizada.
+O servidor da Fase 5 contém cadastro, JWT, partidas, histórico e ranking, com testes e documentação próprios. Integração libGDX depende da base da equipe; não está concluída. As outras fases terão instruções e evidências próprias quando forem realizadas. Consulte o [guia de estudo de Paulo](exercicio10/fases/fase-05-servidor-ranking/docs/guia-estudo-paulo.md).

@@ -100,3 +100,19 @@ Regras da separação:
 
 - Os três tipos de passageiro viraram uma classe `Passageiro` com nome e pontuação, sem herança.
 - O ranking passou de JSON para linhas de texto no formato `nome;pontos`. O que o jogador vê continua igual.
+
+## Justificativa dos princípios aplicados
+
+**SRP (responsabilidade única).** Cada classe ficou com um motivo só para mudar: `Missao` guarda o estado do mapa, `SessaoPartida` decide o resultado de um turno, `ConsoleJogo` fala com o jogador, `RankingArquivo` grava em disco. Antes, o `JogoService` mudava por quatro motivos diferentes.
+
+**OCP (aberto para extensão, fechado para modificação).** Um passageiro novo ou outro tipo de perigo entra como dado, sem alterar `SessaoPartida`. Trocar o ranking de arquivo para banco não exige mexer em regra nenhuma, só criar outra implementação de `RepositorioRanking`.
+
+**DIP (inversão de dependência).** `ConsoleJogo` depende da interface `RepositorioRanking`, não de `RankingArquivo`. As regras dependem de `Random` recebido no construtor, e não de um sorteio criado lá dentro. Isso é o que permite testar sem arquivo e com sorteio fixo.
+
+**ISP (segregação de interfaces).** `RepositorioRanking` tem só os três métodos que o jogo usa: `salvar`, `melhores` e `limpar`. Nada de interface com método que ninguém chama.
+
+**GRASP, controlador.** `SessaoPartida` é o controlador do caso de uso "jogar uma partida". Ele recebe a ação já interpretada e devolve o resultado, sem saber que existe teclado.
+
+**GRASP, criador.** `FabricaMissao` é quem cria a missão, os passageiros e os perigos, porque é ela que tem os dados para isso. O console não monta o mapa.
+
+**GRASP, baixo acoplamento e alta coesão.** `dominio` não importa nada das outras camadas. O acoplamento entre console e regras passa por dois tipos simples, `Acao` e `Aviso`, então trocar o console por uma tela gráfica não muda a regra.

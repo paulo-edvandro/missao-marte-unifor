@@ -18,6 +18,7 @@ import missaomarte.dominio.Missao;
 import missaomarte.dominio.Nave;
 import missaomarte.dominio.Passageiro;
 import missaomarte.dominio.Perigo;
+import missaomarte.gdx.FeedbackPartida.TipoEfeitoVisual;
 
 public class TelaPartida implements Screen {
     private static final float MARGEM_GRADE = 36f;
@@ -26,6 +27,8 @@ public class TelaPartida implements Screen {
     private final SessaoPartida sessao;
     private final Consumer<SessaoPartida> aoEncerrarPartida;
     private final ControleTeclado controleTeclado;
+    private final FeedbackPartida feedback;
+    private final boolean descartarAudioNoDispose;
     private GeradorSprites geradorSprites;
     private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
@@ -34,21 +37,47 @@ public class TelaPartida implements Screen {
     private boolean encerramentoNotificado;
 
     public TelaPartida(SessaoPartida sessao) {
-        this((Consumer<SessaoPartida>) null, sessao);
+        this((Consumer<SessaoPartida>) null, sessao, new AudioProceduralGdx(), true);
+    }
+
+    public TelaPartida(SessaoPartida sessao, ReprodutorAudio audio) {
+        this((Consumer<SessaoPartida>) null, sessao, audio, true);
     }
 
     public TelaPartida(MissaoMarteGame jogo, SessaoPartida sessao) {
-        this(jogo != null ? jogo::abrirTelaFimPartida : null, sessao);
+        this(jogo != null ? jogo::abrirTelaFimPartida : null,
+                sessao,
+                jogo != null ? jogo.getAudio() : new AudioProceduralGdx(),
+                jogo == null);
+    }
+
+    public TelaPartida(MissaoMarteGame jogo, SessaoPartida sessao, ReprodutorAudio audio) {
+        this(jogo != null ? jogo::abrirTelaFimPartida : null, sessao, audio, false);
     }
 
     public TelaPartida(Consumer<SessaoPartida> aoEncerrarPartida, SessaoPartida sessao) {
+        this(aoEncerrarPartida, sessao, new AudioProceduralGdx(), true);
+    }
+
+    public TelaPartida(Consumer<SessaoPartida> aoEncerrarPartida, SessaoPartida sessao, ReprodutorAudio audio) {
+        this(aoEncerrarPartida, sessao, audio, true);
+    }
+
+    private TelaPartida(Consumer<SessaoPartida> aoEncerrarPartida,
+                        SessaoPartida sessao,
+                        ReprodutorAudio audio,
+                        boolean descartarAudioNoDispose) {
         this.sessao = sessao;
         this.aoEncerrarPartida = aoEncerrarPartida;
+        this.feedback = new FeedbackPartida(sessao, audio);
+        this.descartarAudioNoDispose = descartarAudioNoDispose;
         this.controleTeclado = new ControleTeclado(this::encaminharAcao);
     }
 
     public void encaminharAcao(Acao acao) {
+        feedback.registrarAntesDaAcao();
         sessao.executar(acao);
+        feedback.reagirAposAcao();
         verificarEncerramento();
     }
 
@@ -67,6 +96,10 @@ public class TelaPartida implements Screen {
 
     public ControleTeclado getControleTeclado() {
         return controleTeclado;
+    }
+
+    public FeedbackPartida getFeedback() {
+        return feedback;
     }
 
     public GeradorSprites getGeradorSprites() {
@@ -129,6 +162,8 @@ public class TelaPartida implements Screen {
 
     @Override
     public void render(float delta) {
+        feedback.atualizar(delta);
+
         if (sessao.getSituacao() != Situacao.EM_ANDAMENTO) {
             verificarEncerramento();
             if (descartada) {
@@ -147,12 +182,15 @@ public class TelaPartida implements Screen {
         float areaGradeDisp = Math.min(larguraTela - LARGURA_PAINEL - MARGEM_GRADE * 2, alturaTela - MARGEM_GRADE * 2);
         float tamanhoCelula = Math.max(16f, areaGradeDisp / totalCelulas);
         float tamanhoGrade = tamanhoCelula * totalCelulas;
-        float origemX = MARGEM_GRADE;
-        float origemY = (alturaTela - tamanhoGrade) / 2f;
-        float painelX = origemX + tamanhoGrade + 24f;
+        float origemBaseX = MARGEM_GRADE;
+        float origemBaseY = (alturaTela - tamanhoGrade) / 2f;
+        float origemX = origemBaseX + feedback.getDeslocamentoTremorX();
+        float origemY = origemBaseY + feedback.getDeslocamentoTremorY();
+        float painelX = origemBaseX + tamanhoGrade + 24f;
 
         desenharMolduraHud(origemX, origemY, tamanhoGrade, painelX, larguraTela - painelX - 24f, alturaTela);
         desenharTabuleiroComSprites(missao, limite, totalCelulas, origemX, origemY, tamanhoCelula);
+        desenharEfeitoVisualTabuleiro(origemX, origemY, tamanhoGrade);
         desenharHudTexto(missao, painelX + 16f, alturaTela - MARGEM_GRADE - 14f);
     }
 
@@ -226,6 +264,30 @@ public class TelaPartida implements Screen {
         spriteBatch.draw(texNave, nx, ny, tamanhoCelula, tamanhoCelula);
 
         spriteBatch.end();
+    }
+
+    private void desenharEfeitoVisualTabuleiro(float origemX, float origemY, float tamanhoGrade) {
+        if (!feedback.temEfeitoAtivo()) {
+            return;
+        }
+        TipoEfeitoVisual efeito = feedback.getEfeitoAtual();
+        float intensidade = feedback.getIntensidadeEfeito();
+
+        Color corBorda = switch (efeito) {
+            case COLISAO -> new Color(1.0f, 0.25f, 0.15f, intensidade);
+            case EMBARQUE -> new Color(1.0f, 0.85f, 0.20f, intensidade);
+            case RESGATE -> new Color(0.25f, 0.98f, 0.55f, intensidade);
+            default -> Color.CLEAR;
+        };
+
+        shapeRenderer.begin(ShapeType.Line);
+        shapeRenderer.setColor(corBorda);
+        for (int i = 0; i < 4; i++) {
+            float offset = i * 1.5f;
+            shapeRenderer.rect(origemX - offset, origemY - offset,
+                    tamanhoGrade + offset * 2f, tamanhoGrade + offset * 2f);
+        }
+        shapeRenderer.end();
     }
 
     private void desenharHudTexto(Missao missao, float textoX, float topoY) {
@@ -326,6 +388,9 @@ public class TelaPartida implements Screen {
     public void dispose() {
         descartada = true;
         limparInputProcessor();
+        if (descartarAudioNoDispose && feedback.getAudio() != null) {
+            feedback.getAudio().dispose();
+        }
         if (geradorSprites != null) {
             geradorSprites.dispose();
             geradorSprites = null;

@@ -14,10 +14,19 @@ public class MissaoMarteGame extends Game {
 
     private final FabricaMissao fabrica = new FabricaMissao();
     private final Random sorteio = new Random();
+    private ReprodutorAudio audio;
     private Dificuldade dificuldadeAtual = Dificuldade.MEDIO;
     private SessaoPartida sessaoAtual;
     private int largura;
     private int altura;
+
+    public MissaoMarteGame() {
+        this(null);
+    }
+
+    public MissaoMarteGame(ReprodutorAudio audio) {
+        this.audio = audio;
+    }
 
     @Override
     public void create() {
@@ -25,7 +34,17 @@ public class MissaoMarteGame extends Game {
             largura = Gdx.graphics.getWidth();
             altura = Gdx.graphics.getHeight();
         }
+        if (audio == null) {
+            audio = new AudioProceduralGdx();
+        }
         abrirTelaInicio();
+    }
+
+    public ReprodutorAudio getAudio() {
+        if (audio == null) {
+            audio = new AudioProceduralGdx();
+        }
+        return audio;
     }
 
     public void abrirTelaInicio() {
@@ -42,7 +61,7 @@ public class MissaoMarteGame extends Game {
         }
         Missao missao = fabrica.criar(LIMITE_PADRAO, sorteio);
         sessaoAtual = new SessaoPartida(missao, dificuldadeAtual, sorteio);
-        trocarTela(new TelaPartida(this, sessaoAtual));
+        trocarTela(new TelaPartida(this, sessaoAtual, getAudio()));
     }
 
     public void abrirTelaFimPartida(SessaoPartida sessaoEncerrada) {
@@ -85,6 +104,10 @@ public class MissaoMarteGame extends Game {
         if (atual != null) {
             atual.hide();
             atual.dispose();
+        }
+        if (audio != null) {
+            audio.dispose();
+            audio = null;
         }
     }
 

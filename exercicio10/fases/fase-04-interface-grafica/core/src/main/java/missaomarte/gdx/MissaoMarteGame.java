@@ -5,6 +5,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import java.util.Random;
 import missaomarte.aplicacao.FabricaMissao;
+import missaomarte.aplicacao.Relogio;
 import missaomarte.aplicacao.SessaoPartida;
 import missaomarte.dominio.Dificuldade;
 import missaomarte.dominio.Missao;
@@ -12,8 +13,9 @@ import missaomarte.dominio.Missao;
 public class MissaoMarteGame extends Game {
     private static final int LIMITE_PADRAO = 5;
 
-    private final FabricaMissao fabrica = new FabricaMissao();
-    private final Random sorteio = new Random();
+    private final FabricaMissao fabrica;
+    private final Random sorteio;
+    private final Relogio relogio;
     private ReprodutorAudio audio;
     private Dificuldade dificuldadeAtual = Dificuldade.MEDIO;
     private SessaoPartida sessaoAtual;
@@ -21,11 +23,22 @@ public class MissaoMarteGame extends Game {
     private int altura;
 
     public MissaoMarteGame() {
-        this(null);
+        this(null, Relogio.sistema(), new Random(), new FabricaMissao());
     }
 
     public MissaoMarteGame(ReprodutorAudio audio) {
+        this(audio, Relogio.sistema(), new Random(), new FabricaMissao());
+    }
+
+    public MissaoMarteGame(ReprodutorAudio audio, Relogio relogio) {
+        this(audio, relogio, new Random(), new FabricaMissao());
+    }
+
+    public MissaoMarteGame(ReprodutorAudio audio, Relogio relogio, Random sorteio, FabricaMissao fabrica) {
         this.audio = audio;
+        this.relogio = relogio != null ? relogio : Relogio.sistema();
+        this.sorteio = sorteio != null ? sorteio : new Random();
+        this.fabrica = fabrica != null ? fabrica : new FabricaMissao();
     }
 
     @Override
@@ -60,7 +73,14 @@ public class MissaoMarteGame extends Game {
             this.dificuldadeAtual = dificuldade;
         }
         Missao missao = fabrica.criar(LIMITE_PADRAO, sorteio);
-        sessaoAtual = new SessaoPartida(missao, dificuldadeAtual, sorteio);
+        iniciarPartidaComMissao(missao, dificuldadeAtual);
+    }
+
+    public void iniciarPartidaComMissao(Missao missao, Dificuldade dificuldade) {
+        if (dificuldade != null) {
+            this.dificuldadeAtual = dificuldade;
+        }
+        sessaoAtual = new SessaoPartida(missao, dificuldadeAtual, sorteio, relogio);
         trocarTela(new TelaPartida(this, sessaoAtual, getAudio()));
     }
 

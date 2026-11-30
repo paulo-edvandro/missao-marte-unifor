@@ -1,0 +1,43 @@
+@baseUrl = http://127.0.0.1:8080
+# Preencha token apenas localmente; nunca salve/commite JWT real.
+@token = SUBSTITUA_SOMENTE_LOCALMENTE
+
+### Saude publica
+GET {{baseUrl}}/api/saude
+
+### Cadastro ficticio (repetir produz 409)
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{"nome":"JogadorExemplo","senha":"senha-ficticia-123"}
+
+### Login: nao compartilhe resposta nem screenshots do token
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"nome":"JogadorExemplo","senha":"senha-ficticia-123"}
+
+### Enviar vitoria; DERROTA tambem e valida, abandono nao
+POST {{baseUrl}}/api/partidas
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{"dificuldade":"MEDIO","resultado":"VITORIA","pontuacao":80,"duracaoSegundos":45,"movimentos":20}
+
+### Historico do dono do token
+GET {{baseUrl}}/api/partidas/minhas?pagina=0&tamanho=10
+Authorization: Bearer {{token}}
+
+### Ranking Top 10
+GET {{baseUrl}}/api/ranking
+Authorization: Bearer {{token}}
+
+### Erro 400, campos obrigatorios ausentes
+POST {{baseUrl}}/api/partidas
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{}
+
+### Sem token: 401
+GET {{baseUrl}}/api/ranking

@@ -1,0 +1,10 @@
+/dados/
+/build/
+/.gradle/
+.env
+.env.*
+!.env.example
+*.mv.db
+*.trace.db
+*.log
+!gradle/wrapper/gradle-wrapper.jar

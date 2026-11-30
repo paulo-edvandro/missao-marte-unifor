@@ -14,27 +14,59 @@ public class MissaoMarteGame extends Game {
 
     private final FabricaMissao fabrica = new FabricaMissao();
     private final Random sorteio = new Random();
+    private Dificuldade dificuldadeAtual = Dificuldade.MEDIO;
     private SessaoPartida sessaoAtual;
     private int largura;
     private int altura;
 
     @Override
     public void create() {
-        largura = Gdx.graphics.getWidth();
-        altura = Gdx.graphics.getHeight();
-        iniciarNovaPartida();
+        if (Gdx.graphics != null) {
+            largura = Gdx.graphics.getWidth();
+            altura = Gdx.graphics.getHeight();
+        }
+        abrirTelaInicio();
+    }
+
+    public void abrirTelaInicio() {
+        trocarTela(new TelaInicio(this));
     }
 
     public void iniciarNovaPartida() {
+        iniciarNovaPartida(dificuldadeAtual);
+    }
+
+    public void iniciarNovaPartida(Dificuldade dificuldade) {
+        if (dificuldade != null) {
+            this.dificuldadeAtual = dificuldade;
+        }
         Missao missao = fabrica.criar(LIMITE_PADRAO, sorteio);
-        sessaoAtual = new SessaoPartida(missao, Dificuldade.MEDIO.getPontosIniciais(), sorteio);
-        trocarTela(new TelaPartida(sessaoAtual));
+        sessaoAtual = new SessaoPartida(missao, dificuldadeAtual.getPontosIniciais(), sorteio);
+        trocarTela(new TelaPartida(this, sessaoAtual));
+    }
+
+    public void abrirTelaFimPartida(SessaoPartida sessaoEncerrada) {
+        trocarTela(new TelaFimPartida(this, sessaoEncerrada));
+    }
+
+    @Override
+    public void setScreen(Screen screen) {
+        if (this.screen != null) {
+            this.screen.hide();
+        }
+        this.screen = screen;
+        if (this.screen != null) {
+            this.screen.show();
+            if (Gdx.graphics != null) {
+                this.screen.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+            }
+        }
     }
 
     public void trocarTela(Screen novaTela) {
         Screen anterior = getScreen();
         setScreen(novaTela);
-        if (anterior != null) {
+        if (anterior != null && anterior != novaTela) {
             anterior.dispose();
         }
     }
@@ -49,10 +81,15 @@ public class MissaoMarteGame extends Game {
     @Override
     public void dispose() {
         Screen atual = getScreen();
-        super.dispose();
+        screen = null;
         if (atual != null) {
+            atual.hide();
             atual.dispose();
         }
+    }
+
+    public Dificuldade getDificuldadeAtual() {
+        return dificuldadeAtual;
     }
 
     public SessaoPartida getSessaoAtual() {

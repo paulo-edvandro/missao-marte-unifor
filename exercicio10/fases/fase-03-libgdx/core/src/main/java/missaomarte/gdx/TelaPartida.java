@@ -8,8 +8,10 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
 import com.badlogic.gdx.utils.ScreenUtils;
+import java.util.function.Consumer;
 import missaomarte.aplicacao.Acao;
 import missaomarte.aplicacao.SessaoPartida;
+import missaomarte.aplicacao.Situacao;
 import missaomarte.dominio.Missao;
 import missaomarte.dominio.Nave;
 import missaomarte.dominio.Passageiro;
@@ -20,18 +22,40 @@ public class TelaPartida implements Screen {
     private static final float LARGURA_PAINEL = 260f;
 
     private final SessaoPartida sessao;
+    private final Consumer<SessaoPartida> aoEncerrarPartida;
     private final ControleTeclado controleTeclado;
     private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
     private BitmapFont font;
+    private boolean descartada;
+    private boolean encerramentoNotificado;
 
     public TelaPartida(SessaoPartida sessao) {
+        this((Consumer<SessaoPartida>) null, sessao);
+    }
+
+    public TelaPartida(MissaoMarteGame jogo, SessaoPartida sessao) {
+        this(jogo != null ? jogo::abrirTelaFimPartida : null, sessao);
+    }
+
+    public TelaPartida(Consumer<SessaoPartida> aoEncerrarPartida, SessaoPartida sessao) {
         this.sessao = sessao;
+        this.aoEncerrarPartida = aoEncerrarPartida;
         this.controleTeclado = new ControleTeclado(this::encaminharAcao);
     }
 
     public void encaminharAcao(Acao acao) {
         sessao.executar(acao);
+        verificarEncerramento();
+    }
+
+    private void verificarEncerramento() {
+        if (!encerramentoNotificado && sessao.getSituacao() != Situacao.EM_ANDAMENTO) {
+            encerramentoNotificado = true;
+            if (aoEncerrarPartida != null) {
+                aoEncerrarPartida.accept(sessao);
+            }
+        }
     }
 
     public SessaoPartida getSessao() {
@@ -42,17 +66,23 @@ public class TelaPartida implements Screen {
         return controleTeclado;
     }
 
+    public boolean isDescartada() {
+        return descartada;
+    }
+
     @Override
     public void show() {
-        if (shapeRenderer == null) {
-            shapeRenderer = new ShapeRenderer();
-        }
-        if (spriteBatch == null) {
-            spriteBatch = new SpriteBatch();
-        }
-        if (font == null) {
-            font = new BitmapFont();
-            font.setColor(Color.WHITE);
+        if (Gdx.graphics != null) {
+            if (shapeRenderer == null) {
+                shapeRenderer = new ShapeRenderer();
+            }
+            if (spriteBatch == null) {
+                spriteBatch = new SpriteBatch();
+            }
+            if (font == null) {
+                font = new BitmapFont();
+                font.setColor(Color.WHITE);
+            }
         }
         if (Gdx.input != null) {
             Gdx.input.setInputProcessor(controleTeclado);
@@ -61,6 +91,13 @@ public class TelaPartida implements Screen {
 
     @Override
     public void render(float delta) {
+        if (sessao.getSituacao() != Situacao.EM_ANDAMENTO) {
+            verificarEncerramento();
+            if (descartada) {
+                return;
+            }
+        }
+
         ScreenUtils.clear(0.05f, 0.07f, 0.16f, 1.0f);
 
         Missao missao = sessao.getMissao();
@@ -193,6 +230,7 @@ public class TelaPartida implements Screen {
 
     @Override
     public void dispose() {
+        descartada = true;
         limparInputProcessor();
         if (shapeRenderer != null) {
             shapeRenderer.dispose();

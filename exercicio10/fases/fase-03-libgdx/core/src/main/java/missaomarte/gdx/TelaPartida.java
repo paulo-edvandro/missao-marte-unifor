@@ -20,12 +20,14 @@ public class TelaPartida implements Screen {
     private static final float LARGURA_PAINEL = 260f;
 
     private final SessaoPartida sessao;
+    private final ControleTeclado controleTeclado;
     private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
     private BitmapFont font;
 
     public TelaPartida(SessaoPartida sessao) {
         this.sessao = sessao;
+        this.controleTeclado = new ControleTeclado(this::encaminharAcao);
     }
 
     public void encaminharAcao(Acao acao) {
@@ -34,6 +36,10 @@ public class TelaPartida implements Screen {
 
     public SessaoPartida getSessao() {
         return sessao;
+    }
+
+    public ControleTeclado getControleTeclado() {
+        return controleTeclado;
     }
 
     @Override
@@ -47,6 +53,9 @@ public class TelaPartida implements Screen {
         if (font == null) {
             font = new BitmapFont();
             font.setColor(Color.WHITE);
+        }
+        if (Gdx.input != null) {
+            Gdx.input.setInputProcessor(controleTeclado);
         }
     }
 
@@ -179,10 +188,12 @@ public class TelaPartida implements Screen {
 
     @Override
     public void hide() {
+        limparInputProcessor();
     }
 
     @Override
     public void dispose() {
+        limparInputProcessor();
         if (shapeRenderer != null) {
             shapeRenderer.dispose();
             shapeRenderer = null;
@@ -194,6 +205,12 @@ public class TelaPartida implements Screen {
         if (font != null) {
             font.dispose();
             font = null;
+        }
+    }
+
+    private void limparInputProcessor() {
+        if (Gdx.input != null && Gdx.input.getInputProcessor() == controleTeclado) {
+            Gdx.input.setInputProcessor(null);
         }
     }
 }

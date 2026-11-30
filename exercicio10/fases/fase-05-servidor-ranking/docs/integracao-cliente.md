@@ -1,3 +1,7 @@
+Atualizacao em 30/11/2026: o cliente real da Fase 4 foi localizado e evoluido em [cliente/](../cliente/README.md). Consulte o [registro atual de integracao](validacao-integracao-2026-11-30.md). As secoes abaixo preservam o estado historico de 28/11/2026; nao representam a disponibilidade atual das branches. Revisao humana continua pendente.
+
+---
+
 # Integração — dependência externa
 
 ## Estado observado

@@ -1,3 +1,5 @@
+Atualizacao de 30/11/2026: [cliente desktop integrado](cliente/README.md) e [evidencias/limites atuais](docs/validacao-integracao-2026-11-30.md). O registro anterior abaixo e historico. Nenhuma revisao humana foi realizada nesta execucao.
+
 # Fase 5 — servidor e integração
 
 Servidor independente implementado na branch feat/servidor-base, sob responsabilidade de Paulo, com assistência de IA. A integração com o jogo depende da Fase 4 da equipe, ausente nas bases consultadas. Nenhuma fase do cliente foi criada como substituto.

@@ -7,6 +7,8 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
 import com.badlogic.gdx.utils.ScreenUtils;
 import missaomarte.aplicacao.SessaoPartida;
 import missaomarte.aplicacao.Situacao;
@@ -17,6 +19,7 @@ public class TelaFimPartida implements Screen {
     private final Runnable aoJogarNovamente;
     private final Runnable aoVoltarInicio;
     private final InputAdapter controle;
+    private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
     private BitmapFont font;
     private boolean descartada;
@@ -66,16 +69,29 @@ public class TelaFimPartida implements Screen {
     public String descreverResultado() {
         Situacao situacao = sessao.getSituacao();
         return switch (situacao) {
-            case VITORIA -> "VITORIA - Missao cumprida!";
+            case VITORIA -> "VITORIA NA MISSAO - Todos os passageiros foram resgatados!";
             case DERROTA -> "DERROTA - Missao encerrada sem sucesso.";
-            case ABANDONO -> "ABANDONADA - Missao abandonada pelo piloto.";
+            case ABANDONO -> "ABANDONADA - Missao abortada pelo piloto.";
             default -> situacao.name();
         };
+    }
+
+    public String formatarResumoFinal() {
+        Missao missao = sessao.getMissao();
+        return "Resultado: " + descreverResultado()
+                + " | Dificuldade: " + sessao.getDificuldade()
+                + " | Pontuacao final: " + sessao.getPontos()
+                + " | Movimentos: " + sessao.getMovimentos()
+                + " | Passageiros salvos: " + missao.getEntregues() + " de " + missao.getTotal()
+                + " | Duracao total: " + sessao.getDuracaoSegundos() + " s";
     }
 
     @Override
     public void show() {
         if (Gdx.graphics != null) {
+            if (shapeRenderer == null) {
+                shapeRenderer = new ShapeRenderer();
+            }
             if (spriteBatch == null) {
                 spriteBatch = new SpriteBatch();
             }
@@ -91,28 +107,71 @@ public class TelaFimPartida implements Screen {
 
     @Override
     public void render(float delta) {
-        ScreenUtils.clear(0.05f, 0.07f, 0.16f, 1.0f);
+        ScreenUtils.clear(0.05f, 0.06f, 0.13f, 1.0f);
+
+        float larguraTela = Gdx.graphics.getWidth();
+        float alturaTela = Gdx.graphics.getHeight();
+        float painelX = 60f;
+        float painelY = 60f;
+        float painelLarg = larguraTela - 120f;
+        float painelAlt = alturaTela - 120f;
+
+        Color corDestaque = corParaSituacao(sessao.getSituacao());
+
+        shapeRenderer.begin(ShapeType.Filled);
+        shapeRenderer.setColor(0.09f, 0.12f, 0.22f, 1.0f);
+        shapeRenderer.rect(painelX, painelY, painelLarg, painelAlt);
+
+        // Faixa superior destacada com a cor do desfecho (Vitória / Derrota / Abandono)
+        shapeRenderer.setColor(corDestaque.r * 0.45f, corDestaque.g * 0.45f, corDestaque.b * 0.45f, 1.0f);
+        shapeRenderer.rect(painelX, painelY + painelAlt - 64f, painelLarg, 64f);
+        shapeRenderer.end();
+
+        shapeRenderer.begin(ShapeType.Line);
+        shapeRenderer.setColor(corDestaque);
+        shapeRenderer.rect(painelX, painelY, painelLarg, painelAlt);
+        shapeRenderer.end();
 
         Missao missao = sessao.getMissao();
-        float x = 80f;
-        float y = Gdx.graphics.getHeight() - 80f;
+        float x = painelX + 36f;
+        float y = painelY + painelAlt - 26f;
         float passo = 30f;
 
         spriteBatch.begin();
-        font.draw(spriteBatch, "==== FIM DE PARTIDA ====", x, y);
-        y -= passo * 1.6f;
-        font.draw(spriteBatch, "Resultado: " + descreverResultado(), x, y);
-        y -= passo * 1.3f;
+        font.setColor(corDestaque);
+        font.draw(spriteBatch, "RELATORIO FINAL DA MISSAO MARTE", x, y);
+
+        y -= passo * 1.9f;
+        font.draw(spriteBatch, "Desfecho: " + descreverResultado(), x, y);
+
+        font.setColor(Color.WHITE);
+        y -= passo * 1.4f;
+        font.draw(spriteBatch, "Dificuldade jogada: " + sessao.getDificuldade(), x, y);
+        y -= passo;
         font.draw(spriteBatch, "Pontuacao final: " + sessao.getPontos(), x, y);
         y -= passo;
-        font.draw(spriteBatch, "Movimentos: " + sessao.getMovimentos(), x, y);
+        font.draw(spriteBatch, "Movimentos realizados: " + sessao.getMovimentos(), x, y);
         y -= passo;
-        font.draw(spriteBatch, "Passageiros entregues: " + missao.getEntregues() + " de " + missao.getTotal(), x, y);
+        font.draw(spriteBatch, "Passageiros salvos: " + missao.getEntregues() + " de " + missao.getTotal(), x, y);
+        y -= passo;
+        font.draw(spriteBatch, "Duracao total da partida: " + sessao.getDuracaoSegundos() + " segundos", x, y);
+
         y -= passo * 1.8f;
-        font.draw(spriteBatch, "Pressione ENTER para jogar novamente", x, y);
+        font.setColor(0.65f, 0.88f, 1.0f, 1.0f);
+        font.draw(spriteBatch, "[ENTER] Jogar novamente na mesma dificuldade", x, y);
         y -= passo;
-        font.draw(spriteBatch, "Pressione ESC para voltar a Tela de Inicio", x, y);
+        font.draw(spriteBatch, "[ESC]   Voltar ao menu inicial de selecao", x, y);
+        font.setColor(Color.WHITE);
         spriteBatch.end();
+    }
+
+    private Color corParaSituacao(Situacao situacao) {
+        return switch (situacao) {
+            case VITORIA -> new Color(0.35f, 0.98f, 0.55f, 1.0f);
+            case DERROTA -> new Color(1.0f, 0.36f, 0.36f, 1.0f);
+            case ABANDONO -> new Color(1.0f, 0.82f, 0.32f, 1.0f);
+            default -> Color.WHITE;
+        };
     }
 
     @Override
@@ -136,6 +195,10 @@ public class TelaFimPartida implements Screen {
     public void dispose() {
         descartada = true;
         limparInputProcessor();
+        if (shapeRenderer != null) {
+            shapeRenderer.dispose();
+            shapeRenderer = null;
+        }
         if (spriteBatch != null) {
             spriteBatch.dispose();
             spriteBatch = null;

@@ -41,7 +41,7 @@ public class MissaoMarteGame extends Game {
             this.dificuldadeAtual = dificuldade;
         }
         Missao missao = fabrica.criar(LIMITE_PADRAO, sorteio);
-        sessaoAtual = new SessaoPartida(missao, dificuldadeAtual.getPontosIniciais(), sorteio);
+        sessaoAtual = new SessaoPartida(missao, dificuldadeAtual, sorteio);
         trocarTela(new TelaPartida(this, sessaoAtual));
     }
 

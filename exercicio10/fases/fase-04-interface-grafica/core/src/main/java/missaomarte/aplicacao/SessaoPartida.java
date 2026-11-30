@@ -1,11 +1,13 @@
 package missaomarte.aplicacao;
 
 import java.util.Random;
+import missaomarte.dominio.Dificuldade;
 import missaomarte.dominio.Missao;
 import missaomarte.dominio.Passageiro;
 
 public class SessaoPartida {
     private final Missao missao;
+    private final Dificuldade dificuldade;
     private final Random sorteio;
     private final Relogio relogio;
     private final long inicioMillis;
@@ -15,20 +17,50 @@ public class SessaoPartida {
     private Situacao situacao = Situacao.EM_ANDAMENTO;
     private Aviso aviso = Aviso.NENHUM;
 
+    public SessaoPartida(Missao missao, Dificuldade dificuldade, Random sorteio) {
+        this(missao, dificuldade, sorteio, Relogio.sistema());
+    }
+
+    public SessaoPartida(Missao missao, Dificuldade dificuldade, Random sorteio, Relogio relogio) {
+        this(missao,
+                dificuldade != null ? dificuldade : Dificuldade.MEDIO,
+                (dificuldade != null ? dificuldade : Dificuldade.MEDIO).getPontosIniciais(),
+                sorteio,
+                relogio);
+    }
+
     public SessaoPartida(Missao missao, int pontosIniciais, Random sorteio) {
         this(missao, pontosIniciais, sorteio, Relogio.sistema());
     }
 
     public SessaoPartida(Missao missao, int pontosIniciais, Random sorteio, Relogio relogio) {
+        this(missao, resolverDificuldade(pontosIniciais), pontosIniciais, sorteio, relogio);
+    }
+
+    private SessaoPartida(Missao missao, Dificuldade dificuldade, int pontosIniciais, Random sorteio, Relogio relogio) {
         this.missao = missao;
+        this.dificuldade = dificuldade != null ? dificuldade : Dificuldade.MEDIO;
         this.pontos = pontosIniciais;
         this.sorteio = sorteio;
         this.relogio = relogio != null ? relogio : Relogio.sistema();
         this.inicioMillis = this.relogio.agoraMillis();
     }
 
+    private static Dificuldade resolverDificuldade(int pontosIniciais) {
+        for (Dificuldade d : Dificuldade.values()) {
+            if (d.getPontosIniciais() == pontosIniciais) {
+                return d;
+            }
+        }
+        return Dificuldade.MEDIO;
+    }
+
     public Missao getMissao() {
         return missao;
+    }
+
+    public Dificuldade getDificuldade() {
+        return dificuldade;
     }
 
     public int getPontos() {

@@ -1,0 +1,155 @@
+package missaomarte.aplicacao;
+
+import java.util.Random;
+import missaomarte.dominio.Dificuldade;
+import missaomarte.dominio.Missao;
+import missaomarte.dominio.Passageiro;
+
+public class SessaoPartida {
+    private final Missao missao;
+    private final Dificuldade dificuldade;
+    private final Random sorteio;
+    private final Relogio relogio;
+    private final long inicioMillis;
+    private Long fimMillis;
+    private int pontos;
+    private int movimentos;
+    private Situacao situacao = Situacao.EM_ANDAMENTO;
+    private Aviso aviso = Aviso.NENHUM;
+
+    public SessaoPartida(Missao missao, Dificuldade dificuldade, Random sorteio) {
+        this(missao, dificuldade, sorteio, Relogio.sistema());
+    }
+
+    public SessaoPartida(Missao missao, Dificuldade dificuldade, Random sorteio, Relogio relogio) {
+        this(missao,
+                dificuldade != null ? dificuldade : Dificuldade.MEDIO,
+                (dificuldade != null ? dificuldade : Dificuldade.MEDIO).getPontosIniciais(),
+                sorteio,
+                relogio);
+    }
+
+    public SessaoPartida(Missao missao, int pontosIniciais, Random sorteio) {
+        this(missao, pontosIniciais, sorteio, Relogio.sistema());
+    }
+
+    public SessaoPartida(Missao missao, int pontosIniciais, Random sorteio, Relogio relogio) {
+        this(missao, resolverDificuldade(pontosIniciais), pontosIniciais, sorteio, relogio);
+    }
+
+    private SessaoPartida(Missao missao, Dificuldade dificuldade, int pontosIniciais, Random sorteio, Relogio relogio) {
+        this.missao = missao;
+        this.dificuldade = dificuldade != null ? dificuldade : Dificuldade.MEDIO;
+        this.pontos = pontosIniciais;
+        this.sorteio = sorteio;
+        this.relogio = relogio != null ? relogio : Relogio.sistema();
+        this.inicioMillis = this.relogio.agoraMillis();
+    }
+
+    private static Dificuldade resolverDificuldade(int pontosIniciais) {
+        for (Dificuldade d : Dificuldade.values()) {
+            if (d.getPontosIniciais() == pontosIniciais) {
+                return d;
+            }
+        }
+        return Dificuldade.MEDIO;
+    }
+
+    public Missao getMissao() {
+        return missao;
+    }
+
+    public Dificuldade getDificuldade() {
+        return dificuldade;
+    }
+
+    public int getPontos() {
+        return pontos;
+    }
+
+    public int getMovimentos() {
+        return movimentos;
+    }
+
+    public Situacao getSituacao() {
+        return situacao;
+    }
+
+    public Aviso getAviso() {
+        return aviso;
+    }
+
+    public long getDuracaoSegundos() {
+        long referencia = fimMillis != null ? fimMillis : relogio.agoraMillis();
+        return Math.max(0L, (referencia - inicioMillis) / 1000L);
+    }
+
+    public void executar(Acao acao) {
+        aviso = Aviso.NENHUM;
+        if (acao == Acao.ABANDONAR) {
+            encerrar(Situacao.ABANDONO);
+            return;
+        }
+        if (acao == Acao.INVALIDA) {
+            aviso = Aviso.COMANDO_INVALIDO;
+            return;
+        }
+        if (acao == Acao.EMBARCAR) {
+            embarcar();
+        } else {
+            mover(acao);
+        }
+        if (situacao == Situacao.EM_ANDAMENTO) {
+            conferirBase();
+        }
+    }
+
+    private void mover(Acao acao) {
+        missao.getNave().mover(acao.getDx(), acao.getDy(), missao.getLimite());
+        pontos--;
+        movimentos++;
+        missao.moverPerigos(sorteio);
+        if (missao.colidiu()) {
+            missao.getNave().perderVida();
+            aviso = Aviso.COLISAO;
+            if (missao.getNave().getVidas() == 0) {
+                encerrar(Situacao.DERROTA);
+                return;
+            }
+        }
+        if (pontos <= 0) {
+            encerrar(Situacao.DERROTA);
+        }
+    }
+
+    private void embarcar() {
+        Passageiro passageiro = missao.passageiroNaPosicao();
+        if (passageiro == null) {
+            aviso = Aviso.SEM_PASSAGEIRO;
+            return;
+        }
+        if (!missao.embarcar(passageiro)) {
+            aviso = Aviso.NAVE_CHEIA;
+            return;
+        }
+        pontos += passageiro.getPontos();
+        aviso = Aviso.EMBARQUE;
+    }
+
+    private void conferirBase() {
+        if (missao.getNave().naBase() && missao.getABordo() > 0) {
+            missao.desembarcar();
+            aviso = Aviso.ENTREGA;
+        }
+        if (missao.todosEntregues()) {
+            encerrar(Situacao.VITORIA);
+        }
+    }
+
+    private void encerrar(Situacao novaSituacao) {
+        this.situacao = novaSituacao;
+        if (this.fimMillis == null) {
+            this.fimMillis = relogio.agoraMillis();
+        }
+    }
+}

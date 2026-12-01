@@ -12,4 +12,4 @@ plugins {
 
 rootProject.name = 'missao-marte-fase-06-android'
 
-include 'core', 'desktop'
+include 'core', 'desktop', 'android'

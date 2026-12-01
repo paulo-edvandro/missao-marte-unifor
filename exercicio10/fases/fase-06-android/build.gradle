@@ -1,0 +1,31 @@
+plugins {
+    id 'com.android.application' version '9.0.1' apply false
+}
+
+ext {
+    gdxVersion = '1.12.1'
+}
+
+subprojects {
+    group = 'br.edu.unifor'
+    version = '0.0.1'
+
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    if (project.name != 'android') {
+        apply plugin: 'java-library'
+
+        java {
+            toolchain {
+                languageVersion = JavaLanguageVersion.of(17)
+            }
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+}

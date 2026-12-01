@@ -1,69 +1,110 @@
-# Cliente desktop da Fase 5 — integração da equipe
+# Missão Marte — Fase 6 (Android — `[MM-10]`)
 
-Evolução da Fase 4 de Emerson, preservada em `../../fase-04-interface-grafica/`. Origem: `6c09e691202fc2c48fb52f4485875c5239b2bcd2`, reunida com o servidor pelo histórico de `5ea03743921ef1c5ddc4433882e6e8b760ec2979`. A integração de Paulo adiciona conta, comunicação assíncrona e conexão do ranking local. Não usa o cliente pronto do professor. `ASSETS.md` conserva o crédito e a descrição dos recursos procedurais originais.
+Evolução multiplataforma do cliente libGDX da Fase 5 (`../fase-05-servidor-ranking/cliente/`), adicionando o módulo `:android` mantendo o núcleo compartilhado (`:core`) e o cliente desktop (`:desktop`) integralmente preservados. As fases anteriores permanecem intactas no repositório; `ASSETS.md` conserva o crédito e a descrição dos recursos procedurais originais.
 
-## Executar no PowerShell
+---
 
-Em dois terminais, partindo da raiz de `entrega/`:
+## Arquitetura Multi-Módulo
 
-```powershell
-# Em ambos os terminais
-$env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.21.9-hotspot'
-$env:Path = "$env:JAVA_HOME\bin;$env:Path"
-$env:DEBUG = ''
-java --version
+```text
+fase-06-android/
+├── core/      # Núcleo compartilhado: domínio, aplicação, ranking, telas libGDX e integração online
+├── desktop/   # Launcher desktop (LWJGL3) preservado — "Missão Marte — Fase 6 (Desktop)"
+└── android/   # Launcher Android (AndroidApplication) reutilizando :core sem duplicação de regras
 ```
 
-```powershell
-# Terminal 1: servidor independente, H2 em arquivo por padrão
-cd exercicio10/fases/fase-05-servidor-ranking/servidor
-.\gradlew.bat bootRun --console=plain
-```
+- **Reutilização total do `:core`:** `AndroidLauncher` estende `AndroidApplication` e inicializa diretamente `MissaoMarteGame` do módulo `:core`, sem duplicar regras de negócio, telas ou comunicação HTTP.
+- **Isolamento arquitetural preservado:** verificado que existem **zero imports** de `com.badlogic.*` ou `android.*` nos pacotes `missaomarte.dominio`, `missaomarte.aplicacao` (incluindo `aplicacao.online`) e `missaomarte.ranking`.
+- **Separação de plugins Gradle:** o `build.gradle` raiz restringe `java-library` e `java.toolchain` (Java 17) aos módulos JVM (`:core` e `:desktop`), permitindo que `:android` aplique `com.android.application` sem conflito.
+- **Bibliotecas nativas libGDX:** a tarefa `:android:copyAndroidNatives` extrai automaticamente `libgdx.so` para as 4 ABIs (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`) em `android/build/generated/jniLibs` (fora do controle de versão).
+
+---
+
+## Requisitos de Ambiente (Build Android)
+
+| Componente | Versão / Requisito |
+| :--- | :--- |
+| **JDK** | JDK 17+ (testado com JDK 21 LTS e Gradle toolchain alvo Java 17) |
+| **Gradle Wrapper** | `9.8.2` (versionado na pasta do projeto) |
+| **Android Gradle Plugin (AGP)** | `9.0.1` |
+| **libGDX** | `1.12.1` |
+| **Android SDK** | `compileSdk = 35`, `targetSdk = 35`, `minSdk = 24`, `build-tools 36.0.0` |
+
+### Configuração do caminho do Android SDK
+
+Escolha uma das duas opções (nunca versione caminhos locais da sua máquina):
+
+1. **Variável de ambiente `ANDROID_HOME`** (PowerShell):
+   ```powershell
+   $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+   ```
+2. **Arquivo `local.properties`** na raiz de `exercicio10/fases/fase-06-android/` (já ignorado pelo `.gitignore`):
+   ```properties
+   sdk.dir=C\:\\Users\\<seu-usuario>\\AppData\\Local\\Android\\Sdk
+   ```
+
+---
+
+## Comandos Oficiais
+
+Execute a partir da pasta `exercicio10/fases/fase-06-android/`:
+
+### Windows (PowerShell)
 
 ```powershell
-# Terminal 2: cliente gráfico
-cd exercicio10/fases/fase-05-servidor-ranking/cliente
-$env:MISSAOMARTE_API_URL = 'http://127.0.0.1:8080'
+# 1. Testes automatizados headless do núcleo compartilhado (:core)
+.\gradlew.bat :core:test --console=plain
+
+# 2. Build e execução do cliente desktop preservado (:desktop)
+.\gradlew.bat :desktop:build --console=plain
 .\gradlew.bat :desktop:run --console=plain
+
+# 3. Geração do APK de debug (:android)
+.\gradlew.bat :android:assembleDebug --console=plain
 ```
 
-A URL padrão é `http://127.0.0.1:8080`; configure HTTPS para um servidor externo. Sem servidor, o jogo continua disponível. O cliente não inicia o Spring Boot.
+### Linux / macOS
 
-## Controles
+```bash
+# 1. Testes automatizados headless do núcleo compartilhado (:core)
+./gradlew :core:test --console=plain
 
-- Menu: `1/2/3` escolhem dificuldade; `Enter` inicia; `F1` abre conta/resultados.
-- Conta: `L` login, `C` cadastro; `Tab` troca nome/senha, `Enter` envia, `F1` sai do formulário. Senha mascarada e apagada após envio/saída. Nome: 3–20 caracteres ASCII (letras, números, `_`, `-`); senha: mínimo 8 caracteres, máximo 72 bytes UTF-8.
-- Conta: `H` histórico, `R` ranking global, `O` ranking local, `S` sai da conta, `T` repete a consulta, setas paginam histórico, `Esc` volta ao jogo. Consultas online exigem login.
-- Partida: controles originais `WASD`/setas, `C`/espaço/Enter para embarcar, `Q`/Esc para abandonar. Retorno à base entrega passageiros.
-- Fim: `Enter` reinicia, `Esc` menu, `F1` consulta resultados. O estado do envio aparece no relatório final.
+# 2. Build e execução do cliente desktop preservado (:desktop)
+./gradlew :desktop:build --console=plain
+./gradlew :desktop:run --console=plain
 
-O ranking local usa o componente da equipe e grava vitórias positivas em `ranking-local.txt`, no diretório de execução, ignorado pelo Git. Falhas de leitura/escrita são informadas e não interrompem o jogo.
-
-## Caminho do código
-
-`DesktopLauncher` → `MissaoMarteGame` → telas originais e `TelaConta` → `ContaOnline` → porta `ServicoOnline` → `ApiHttp` → `TransporteGdx` → API.
-
-- Domínio e aplicação original permanecem iguais à Fase 4. `aplicacao/online` contém estado de conta/envio e tipos Java, sem HTTP/libGDX.
-- `infra/online` traduz a porta para HTTP/JSON. `JsonWriter` escapa os campos; `JsonReader` valida a estrutura esperada. Timeout de 8 segundos, sem redirects, sem logs de credenciais/token/corpos.
-- `ContaOnline` recebe um executor. No jogo, ele usa `Gdx.app.postRunnable`: respostas HTTP só modificam o estado visual na thread libGDX. Testes controlam essa fila sem janela.
-- O token fica apenas em memória, oculto no `toString`. Resposta 401 de operação protegida remove a sessão; login inválido mostra erro de credenciais.
-- A partida fica ligada à conta de seu início. Convidados não enviam resultados, e autenticar depois não transfere uma partida de convidado para a conta.
-- Vitória e derrota enviam uma vez; abandono não envia. Eventos repetidos não repetem POST nem ranking local. Trocar de tela não reinicia o envio.
-
-## Falhas e duplicatas
-
-Consultas e formulários oferecem nova tentativa. Nenhum POST de resultado é repetido automaticamente, inclusive se a resposta se perder depois da gravação. O contrato não tem idempotência; a tela informa consultar o histórico. Isso evita reenvio pelo cliente, mas não promete entrega garantida ou deduplicação entre instalações. Não há fila persistente nem recuperação de envio após fechar o programa. O servidor continua recebendo pontuação declarada pelo cliente, sem antifraude.
-
-## Verificação
-
-```powershell
-.\gradlew.bat build :desktop:installDist --rerun-tasks --console=plain
-# Exige o jar previamente criado por gradlew assemble em ../servidor
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\verificar-integracao.ps1
+# 3. Geração do APK de debug (:android)
+./gradlew :android:assembleDebug --console=plain
 ```
 
-O script inicia servidor próprio em porta livre e H2 em memória, executa `ServidorRealTest` e encerra o processo em `finally`. Espera inicial configurável (180 s); chamadas do cliente mantêm 8 s. A suíte comum pula esse teste quando `MISSAOMARTE_TEST_API` não existe. Isso é intencional; resultado pulado não é aprovação de integração.
+- **Saída do APK gerado:** `android/build/outputs/apk/debug/android-debug.apk`
+- **Servidor da Fase 5 (opcional para modo online):** o jogo continua totalmente jogável offline/convidado. Caso queira testar o ranking/histórico online, inicie o servidor independente em `../fase-05-servidor-ranking/servidor/`.
 
-Cliente mantém JUnit 5.11.4 da equipe. Servidor mantém Jupiter 6.0.3 gerenciado pelo Boot; a divergência com JUnit 5 solicitado academicamente permanece registrada e pendente de confirmação.
+---
 
-Consulte [evidências desta implementação](../docs/validacao-integracao-2026-11-30.md). Revisão por colega e validação visual completa continuam necessárias. Android não foi alterado.
+## Configuração de Rede e Arquivos no Android
+
+- **URL base da API:** `AndroidLauncher` configura por padrão `http://10.0.2.2:8080` (endereço padrão do host local a partir do emulador Android), permitindo sobrescrita via extra de `Intent` (`MISSAOMARTE_API_URL`) ou variável de ambiente `MISSAOMARTE_API_URL`. O manifesto inclui permissão `android.permission.INTERNET` e `android:usesCleartextTraffic="true"` para desenvolvimento local via HTTP.
+- **Ranking local:** no Android, o arquivo `ranking-local.txt` é gravado no diretório privado gravável da aplicação (`getFilesDir()/ranking-local.txt`), evitando falhas de escrita na raiz do sistema de arquivos.
+
+---
+
+## Resultados Observados (01/12/2026)
+
+Verificações executadas na branch `feat/mm-10-fase-06-android` com JDK 21 (toolchain Java 17), Gradle `9.8.2`, AGP `9.0.1` e Android SDK local (`platforms/android-35`, `build-tools/36.0.0`):
+
+- **`:android:assembleDebug`:** `BUILD SUCCESSFUL` — APK gerado em `android/build/outputs/apk/debug/android-debug.apk` (**2.702.136 bytes / ~2,58 MB**), com `libgdx.so` extraído e empacotado para as 4 ABIs (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`).
+- **`:core:test`:** `BUILD SUCCESSFUL` — **69 testes aprovados**, **1 pulado** (`ServidorRealTest`, opt-in mediante `MISSAOMARTE_TEST_API`), **0 falhas / 0 erros**.
+- **`:desktop:build`:** `BUILD SUCCESSFUL` — build desktop preservado sem regressões.
+- **Isolamento de domínio:** confirmados **0 imports** de `com.badlogic.*` ou `android.*` em `dominio/`, `aplicacao/` e `ranking/`.
+
+---
+
+## Limitações Conhecidas da `[MM-10]`
+
+Esta entrega cobre a estrutura multi-módulo, reutilização do núcleo, preservação do desktop e geração do APK de debug (`[MM-10]`). Os seguintes pontos pertencem à próxima issue (**`[MM-11]`**) e **ainda não foram implementados**:
+
+- **Controles por toque na tela** (D-pad / botões táteis para movimentação, coleta/embarque, menu e ações de conta — atualmente as telas respondem apenas a teclado).
+- **Adaptação responsiva de layout e HUD** para diferentes proporções, densidades e tamanhos de telas móveis.
+- **Tratamento explícito de ciclo de vida Android (`pause` / `resume`)** para pausar estado/áudio e retomar a partida com segurança ao alternar de aplicativo ou bloquear a tela.
+- **Execução visual completa em emulador ou dispositivo físico** (prevista junto à validação interativa da `[MM-11]`).

@@ -2,6 +2,7 @@ package missaomarte.gdx;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import java.util.Random;
 import missaomarte.aplicacao.FabricaMissao;
@@ -32,6 +33,7 @@ public class MissaoMarteGame extends Game {
     public void abrirConta() { trocarTela(new TelaConta(this)); }
     private int largura;
     private int altura;
+    private boolean pausado;
 
     public MissaoMarteGame() {
         this(null, Relogio.sistema(), new Random(), new FabricaMissao());
@@ -58,10 +60,17 @@ public class MissaoMarteGame extends Game {
             largura = Gdx.graphics.getWidth();
             altura = Gdx.graphics.getHeight();
         }
+        configurarCapturaBotaoVoltar();
         if (audio == null) {
             audio = new AudioProceduralGdx();
         }
         abrirTelaInicio();
+    }
+
+    private void configurarCapturaBotaoVoltar() {
+        if (Gdx.input != null) {
+            Gdx.input.setCatchKey(Input.Keys.BACK, true);
+        }
     }
 
     public ReprodutorAudio getAudio() {
@@ -128,6 +137,23 @@ public class MissaoMarteGame extends Game {
         super.resize(width, height);
         largura = width;
         altura = height;
+    }
+
+    @Override
+    public void pause() {
+        pausado = true;
+        super.pause();
+    }
+
+    @Override
+    public void resume() {
+        pausado = false;
+        configurarCapturaBotaoVoltar();
+        super.resume();
+    }
+
+    public boolean isPausado() {
+        return pausado;
     }
 
     @Override

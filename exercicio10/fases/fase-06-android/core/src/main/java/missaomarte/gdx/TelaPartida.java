@@ -1,6 +1,7 @@
 package missaomarte.gdx;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
@@ -23,12 +24,19 @@ import missaomarte.gdx.FeedbackPartida.TipoEfeitoVisual;
 public class TelaPartida implements Screen {
     private static final float MARGEM_GRADE = 36f;
     private static final float LARGURA_PAINEL = 270f;
+    private static final float LARGURA_PADRAO = 800f;
+    private static final float ALTURA_PADRAO = 600f;
 
     private final SessaoPartida sessao;
     private final Consumer<SessaoPartida> aoEncerrarPartida;
     private final ControleTeclado controleTeclado;
+    private final PainelToque<Acao> painelToque;
+    private final ControleToque<Acao> controleToque;
+    private final InputMultiplexer entradaCombinada;
     private final FeedbackPartida feedback;
     private final boolean descartarAudioNoDispose;
+    private float larguraTela = LARGURA_PADRAO;
+    private float alturaTela = ALTURA_PADRAO;
     private GeradorSprites geradorSprites;
     private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
@@ -72,6 +80,10 @@ public class TelaPartida implements Screen {
         this.feedback = new FeedbackPartida(sessao, audio);
         this.descartarAudioNoDispose = descartarAudioNoDispose;
         this.controleTeclado = new ControleTeclado(this::encaminharAcao);
+        this.painelToque = new PainelToque<>();
+        this.controleToque = new ControleToque<>(this.painelToque, this::encaminharAcao, () -> this.alturaTela);
+        this.entradaCombinada = new InputMultiplexer(this.controleTeclado, this.controleToque);
+        atualizarLayoutToque(this.larguraTela, this.alturaTela);
     }
 
     public void encaminharAcao(Acao acao) {
@@ -96,6 +108,14 @@ public class TelaPartida implements Screen {
 
     public ControleTeclado getControleTeclado() {
         return controleTeclado;
+    }
+
+    public ControleToque<Acao> getControleToque() {
+        return controleToque;
+    }
+
+    public PainelToque<Acao> getPainelToque() {
+        return painelToque;
     }
 
     public FeedbackPartida getFeedback() {
@@ -141,6 +161,7 @@ public class TelaPartida implements Screen {
     @Override
     public void show() {
         if (Gdx.graphics != null) {
+            atualizarLayoutToque(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
             if (geradorSprites == null) {
                 geradorSprites = new GeradorSprites();
             }
@@ -156,7 +177,7 @@ public class TelaPartida implements Screen {
             }
         }
         if (Gdx.input != null) {
-            Gdx.input.setInputProcessor(controleTeclado);
+            Gdx.input.setInputProcessor(entradaCombinada);
         }
     }
 
@@ -177,21 +198,56 @@ public class TelaPartida implements Screen {
         int limite = missao.getLimite();
         int totalCelulas = limite * 2 + 1;
 
-        float larguraTela = Gdx.graphics.getWidth();
-        float alturaTela = Gdx.graphics.getHeight();
-        float areaGradeDisp = Math.min(larguraTela - LARGURA_PAINEL - MARGEM_GRADE * 2, alturaTela - MARGEM_GRADE * 2);
+        float larguraAtual = Gdx.graphics.getWidth();
+        float alturaAtual = Gdx.graphics.getHeight();
+        if (larguraAtual != larguraTela || alturaAtual != alturaTela) {
+            atualizarLayoutToque(larguraAtual, alturaAtual);
+        }
+        float areaGradeDisp = Math.min(larguraAtual - LARGURA_PAINEL - MARGEM_GRADE * 2, alturaAtual - MARGEM_GRADE * 2);
         float tamanhoCelula = Math.max(16f, areaGradeDisp / totalCelulas);
         float tamanhoGrade = tamanhoCelula * totalCelulas;
         float origemBaseX = MARGEM_GRADE;
-        float origemBaseY = (alturaTela - tamanhoGrade) / 2f;
+        float origemBaseY = (alturaAtual - tamanhoGrade) / 2f;
         float origemX = origemBaseX + feedback.getDeslocamentoTremorX();
         float origemY = origemBaseY + feedback.getDeslocamentoTremorY();
         float painelX = origemBaseX + tamanhoGrade + 24f;
 
-        desenharMolduraHud(origemX, origemY, tamanhoGrade, painelX, larguraTela - painelX - 24f, alturaTela);
+        desenharMolduraHud(origemX, origemY, tamanhoGrade, painelX, larguraAtual - painelX - 24f, alturaAtual);
         desenharTabuleiroComSprites(missao, limite, totalCelulas, origemX, origemY, tamanhoCelula);
         desenharEfeitoVisualTabuleiro(origemX, origemY, tamanhoGrade);
-        desenharHudTexto(missao, painelX + 16f, alturaTela - MARGEM_GRADE - 14f);
+        desenharHudTexto(missao, painelX + 16f, alturaAtual - MARGEM_GRADE - 14f);
+        painelToque.desenhar(shapeRenderer, spriteBatch, font);
+    }
+
+    private void atualizarLayoutToque(float largura, float altura) {
+        if (largura <= 0f || altura <= 0f) {
+            return;
+        }
+        this.larguraTela = largura;
+        this.alturaTela = altura;
+
+        int totalCelulas = sessao.getMissao().getLimite() * 2 + 1;
+        float areaGradeDisp = Math.min(largura - LARGURA_PAINEL - MARGEM_GRADE * 2, altura - MARGEM_GRADE * 2);
+        float tamanhoCelula = Math.max(16f, areaGradeDisp / totalCelulas);
+        float tamanhoGrade = tamanhoCelula * totalCelulas;
+        float painelX = MARGEM_GRADE + tamanhoGrade + 24f;
+        float larguraPainel = Math.max(220f, largura - painelX - 24f);
+        float painelY = MARGEM_GRADE;
+
+        float btnTam = 38f;
+        float gap = 4f;
+        float dpadX = painelX + 10f;
+        float dpadY = painelY + 10f;
+        float acaoX = dpadX + btnTam * 3f + gap * 2f + 10f;
+        float acaoLarg = Math.max(84f, painelX + larguraPainel - acaoX - 10f);
+
+        painelToque.limpar();
+        painelToque.adicionar(Acao.CIMA, "^", dpadX + btnTam + gap, dpadY + (btnTam + gap) * 2f, btnTam, btnTam);
+        painelToque.adicionar(Acao.BAIXO, "v", dpadX + btnTam + gap, dpadY, btnTam, btnTam);
+        painelToque.adicionar(Acao.ESQUERDA, "<", dpadX, dpadY + btnTam + gap, btnTam, btnTam);
+        painelToque.adicionar(Acao.DIREITA, ">", dpadX + (btnTam + gap) * 2f, dpadY + btnTam + gap, btnTam, btnTam);
+        painelToque.adicionar(Acao.EMBARCAR, "EMBARCAR", acaoX, dpadY + 62f, acaoLarg, 46f, PainelToque.COR_DESTAQUE);
+        painelToque.adicionar(Acao.ABANDONAR, "SAIR", acaoX, dpadY + 6f, acaoLarg, 46f, PainelToque.COR_PERIGO);
     }
 
     private void desenharMolduraHud(float origemX, float origemY, float tamanhoGrade,
@@ -294,7 +350,7 @@ public class TelaPartida implements Screen {
         Nave nave = missao.getNave();
         spriteBatch.begin();
         float y = topoY;
-        float passo = 24f;
+        float passo = 19f;
 
         font.setColor(0.55f, 0.88f, 1.0f, 1.0f);
         font.draw(spriteBatch, "TELEMETRIA - MISSAO MARTE", textoX, y);
@@ -369,6 +425,7 @@ public class TelaPartida implements Screen {
 
     @Override
     public void resize(int width, int height) {
+        atualizarLayoutToque(width, height);
     }
 
     @Override
@@ -410,7 +467,7 @@ public class TelaPartida implements Screen {
     }
 
     private void limparInputProcessor() {
-        if (Gdx.input != null && Gdx.input.getInputProcessor() == controleTeclado) {
+        if (Gdx.input != null && Gdx.input.getInputProcessor() == entradaCombinada) {
             Gdx.input.setInputProcessor(null);
         }
     }

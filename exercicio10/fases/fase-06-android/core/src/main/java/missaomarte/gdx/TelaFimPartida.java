@@ -3,6 +3,7 @@ package missaomarte.gdx;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -15,22 +16,41 @@ import missaomarte.aplicacao.Situacao;
 import missaomarte.dominio.Missao;
 
 public class TelaFimPartida implements Screen {
+    public enum AcaoFim {
+        JOGAR_NOVAMENTE,
+        VOLTAR_INICIO,
+        ABRIR_CONTA
+    }
+
+    private static final float LARGURA_PADRAO = 800f;
+    private static final float ALTURA_PADRAO = 600f;
+
     private final SessaoPartida sessao;
     private final Runnable aoJogarNovamente;
     private final Runnable aoVoltarInicio;
     private final InputAdapter controle;
+    private final PainelToque<AcaoFim> painelToque;
+    private final ControleToque<AcaoFim> controleToque;
+    private final InputMultiplexer entradaCombinada;
+    private final MissaoMarteGame jogo;
+    private float larguraTela = LARGURA_PADRAO;
+    private float alturaTela = ALTURA_PADRAO;
     private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
     private BitmapFont font;
     private boolean descartada;
-    private MissaoMarteGame jogo;
 
     public TelaFimPartida(MissaoMarteGame jogo, SessaoPartida sessao) {
-        this(sessao, jogo::iniciarNovaPartida, jogo::abrirTelaInicio);
-        this.jogo = jogo;
+        this(jogo, sessao, jogo::iniciarNovaPartida, jogo::abrirTelaInicio);
     }
 
     public TelaFimPartida(SessaoPartida sessao, Runnable aoJogarNovamente, Runnable aoVoltarInicio) {
+        this(null, sessao, aoJogarNovamente, aoVoltarInicio);
+    }
+
+    private TelaFimPartida(MissaoMarteGame jogo, SessaoPartida sessao,
+                           Runnable aoJogarNovamente, Runnable aoVoltarInicio) {
+        this.jogo = jogo;
         this.sessao = sessao;
         this.aoJogarNovamente = aoJogarNovamente;
         this.aoVoltarInicio = aoVoltarInicio;
@@ -40,21 +60,47 @@ public class TelaFimPartida implements Screen {
                 return processarTecla(keycode);
             }
         };
+        this.painelToque = new PainelToque<>();
+        this.controleToque = new ControleToque<>(this.painelToque, this::executarAcaoFim, () -> this.alturaTela);
+        this.entradaCombinada = new InputMultiplexer(this.controle, this.controleToque);
+        atualizarLayoutToque(this.larguraTela, this.alturaTela);
     }
 
-    public boolean processarTecla(int keycode) {
-        if (keycode == Keys.F1 && jogo != null) { jogo.abrirConta(); return true; }
-        return switch (keycode) {
-            case Keys.ENTER -> {
+    public void executarAcaoFim(AcaoFim acao) {
+        if (acao == null) {
+            return;
+        }
+        switch (acao) {
+            case JOGAR_NOVAMENTE -> {
                 if (aoJogarNovamente != null) {
                     aoJogarNovamente.run();
                 }
-                yield true;
             }
-            case Keys.ESCAPE -> {
+            case VOLTAR_INICIO -> {
                 if (aoVoltarInicio != null) {
                     aoVoltarInicio.run();
                 }
+            }
+            case ABRIR_CONTA -> {
+                if (jogo != null) {
+                    jogo.abrirConta();
+                }
+            }
+        }
+    }
+
+    public boolean processarTecla(int keycode) {
+        if (keycode == Keys.F1 && jogo != null) {
+            executarAcaoFim(AcaoFim.ABRIR_CONTA);
+            return true;
+        }
+        return switch (keycode) {
+            case Keys.ENTER -> {
+                executarAcaoFim(AcaoFim.JOGAR_NOVAMENTE);
+                yield true;
+            }
+            case Keys.ESCAPE -> {
+                executarAcaoFim(AcaoFim.VOLTAR_INICIO);
                 yield true;
             }
             default -> false;
@@ -65,8 +111,33 @@ public class TelaFimPartida implements Screen {
         return sessao;
     }
 
+    public PainelToque<AcaoFim> getPainelToque() {
+        return painelToque;
+    }
+
+    public ControleToque<AcaoFim> getControleToque() {
+        return controleToque;
+    }
+
     public boolean isDescartada() {
         return descartada;
+    }
+
+    private void atualizarLayoutToque(float largura, float altura) {
+        if (largura <= 0f || altura <= 0f) {
+            return;
+        }
+        this.larguraTela = largura;
+        this.alturaTela = altura;
+
+        painelToque.limpar();
+        float xBase = 96f;
+        float yBotoes = 74f;
+        painelToque.adicionar(AcaoFim.JOGAR_NOVAMENTE, "JOGAR NOVAMENTE", xBase, yBotoes, 190f, 44f, PainelToque.COR_DESTAQUE);
+        painelToque.adicionar(AcaoFim.VOLTAR_INICIO, "MENU INICIAL", xBase + 204f, yBotoes, 160f, 44f);
+        if (jogo != null) {
+            painelToque.adicionar(AcaoFim.ABRIR_CONTA, "CONTA / RANKING", xBase + 378f, yBotoes, 180f, 44f);
+        }
     }
 
     public String descreverResultado() {
@@ -92,6 +163,7 @@ public class TelaFimPartida implements Screen {
     @Override
     public void show() {
         if (Gdx.graphics != null) {
+            atualizarLayoutToque(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
             if (shapeRenderer == null) {
                 shapeRenderer = new ShapeRenderer();
             }
@@ -104,7 +176,7 @@ public class TelaFimPartida implements Screen {
             }
         }
         if (Gdx.input != null) {
-            Gdx.input.setInputProcessor(controle);
+            Gdx.input.setInputProcessor(entradaCombinada);
         }
     }
 
@@ -112,12 +184,15 @@ public class TelaFimPartida implements Screen {
     public void render(float delta) {
         ScreenUtils.clear(0.05f, 0.06f, 0.13f, 1.0f);
 
-        float larguraTela = Gdx.graphics.getWidth();
-        float alturaTela = Gdx.graphics.getHeight();
+        float larguraAtual = Gdx.graphics.getWidth();
+        float alturaAtual = Gdx.graphics.getHeight();
+        if (larguraAtual != larguraTela || alturaAtual != alturaTela) {
+            atualizarLayoutToque(larguraAtual, alturaAtual);
+        }
         float painelX = 60f;
         float painelY = 60f;
-        float painelLarg = larguraTela - 120f;
-        float painelAlt = alturaTela - 120f;
+        float painelLarg = larguraAtual - 120f;
+        float painelAlt = alturaAtual - 120f;
 
         Color corDestaque = corParaSituacao(sessao.getSituacao());
 
@@ -138,7 +213,7 @@ public class TelaFimPartida implements Screen {
         Missao missao = sessao.getMissao();
         float x = painelX + 36f;
         float y = painelY + painelAlt - 26f;
-        float passo = 30f;
+        float passo = 26f;
 
         spriteBatch.begin();
         font.setColor(corDestaque);
@@ -159,17 +234,19 @@ public class TelaFimPartida implements Screen {
         y -= passo;
         font.draw(spriteBatch, "Duracao total da partida: " + sessao.getDuracaoSegundos() + " segundos", x, y);
 
-        y -= passo * 1.8f;
+        y -= passo * 1.5f;
         font.setColor(0.65f, 0.88f, 1.0f, 1.0f);
         font.draw(spriteBatch, "[ENTER] Jogar novamente na mesma dificuldade", x, y);
         y -= passo;
         font.draw(spriteBatch, "[ESC]   Voltar ao menu inicial de selecao", x, y);
         font.setColor(Color.WHITE);
         if (jogo != null) {
-            font.draw(spriteBatch, jogo.getConta().envio(sessao), x, y - 30, painelLarg - 72, com.badlogic.gdx.utils.Align.left, true);
-            font.draw(spriteBatch, "[F1] Consultar conta / historico / rankings", x, y - 68);
+            font.draw(spriteBatch, jogo.getConta().envio(sessao), x, y - 26, painelLarg - 72, com.badlogic.gdx.utils.Align.left, true);
+            font.draw(spriteBatch, "[F1] Consultar conta / historico / rankings", x, y - 58);
         }
         spriteBatch.end();
+
+        painelToque.desenhar(shapeRenderer, spriteBatch, font);
     }
 
     private Color corParaSituacao(Situacao situacao) {
@@ -183,6 +260,7 @@ public class TelaFimPartida implements Screen {
 
     @Override
     public void resize(int width, int height) {
+        atualizarLayoutToque(width, height);
     }
 
     @Override
@@ -217,7 +295,7 @@ public class TelaFimPartida implements Screen {
     }
 
     private void limparInputProcessor() {
-        if (Gdx.input != null && Gdx.input.getInputProcessor() == controle) {
+        if (Gdx.input != null && Gdx.input.getInputProcessor() == entradaCombinada) {
             Gdx.input.setInputProcessor(null);
         }
     }

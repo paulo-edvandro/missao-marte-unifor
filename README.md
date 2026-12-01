@@ -1,3 +1,7 @@
+Atualizacao de 30/11/2026: esta branch inclui as fases da equipe e a [integracao desktop da Fase 5](exercicio10/fases/fase-05-servidor-ranking/cliente/README.md). Consulte as [evidencias atuais e pendencias](exercicio10/fases/fase-05-servidor-ranking/docs/validacao-integracao-2026-11-30.md). O texto da preparacao abaixo conserva o contexto historico e nao descreve mais o inventario atual.
+
+---
+
 # Missão Marte — Evolução Arquitetural
 
 Repositório acadêmico da equipe **Lucas, Emerson e Paulo**. O jogo Java de console será evoluído por fases, até cliente gráfico, Android e servidor independente. A preparação documental foi publicada em `main`. Na branch `feat/servidor-base`, está implementado o [servidor independente da Fase 5](exercicio10/fases/fase-05-servidor-ranking/servidor/README.md). As demais fases e o cliente ainda não foram implementados neste repositório.

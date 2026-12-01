@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
 import missaomarte.aplicacao.SessaoPartida;
 import missaomarte.aplicacao.Situacao;
@@ -130,13 +131,32 @@ public class TelaFimPartida implements Screen {
         this.larguraTela = largura;
         this.alturaTela = altura;
 
+        float margem = Math.max(12f, Math.min(48f, Math.min(largura, altura) * 0.04f));
+        float pad = Math.max(10f, margem * 0.5f);
+        float gap = 10f;
+        float xBase = margem + pad;
+        float yBase = margem + pad;
+        float larguraInterna = Math.max(180f, largura - 2f * (margem + pad));
+        float altBtn = Math.max(34f, Math.min(44f, altura * 0.09f));
+
         painelToque.limpar();
-        float xBase = 96f;
-        float yBotoes = 74f;
-        painelToque.adicionar(AcaoFim.JOGAR_NOVAMENTE, "JOGAR NOVAMENTE", xBase, yBotoes, 190f, 44f, PainelToque.COR_DESTAQUE);
-        painelToque.adicionar(AcaoFim.VOLTAR_INICIO, "MENU INICIAL", xBase + 204f, yBotoes, 160f, 44f);
-        if (jogo != null) {
-            painelToque.adicionar(AcaoFim.ABRIR_CONTA, "CONTA / RANKING", xBase + 378f, yBotoes, 180f, 44f);
+        if (larguraInterna >= 420f) {
+            int qtd = jogo != null ? 3 : 2;
+            float largBtn = Math.min(200f, (larguraInterna - gap * (qtd - 1)) / qtd);
+            painelToque.adicionar(AcaoFim.JOGAR_NOVAMENTE, "JOGAR NOVAMENTE", xBase, yBase, largBtn, altBtn, PainelToque.COR_DESTAQUE);
+            painelToque.adicionar(AcaoFim.VOLTAR_INICIO, "MENU INICIAL", xBase + largBtn + gap, yBase, largBtn, altBtn);
+            if (jogo != null) {
+                painelToque.adicionar(AcaoFim.ABRIR_CONTA, "CONTA / RANKING", xBase + (largBtn + gap) * 2f, yBase, largBtn, altBtn);
+            }
+        } else {
+            painelToque.adicionar(AcaoFim.JOGAR_NOVAMENTE, "JOGAR NOVAMENTE", xBase, yBase + altBtn + gap, larguraInterna, altBtn, PainelToque.COR_DESTAQUE);
+            if (jogo != null) {
+                float largMeio = (larguraInterna - gap) / 2f;
+                painelToque.adicionar(AcaoFim.VOLTAR_INICIO, "MENU INICIAL", xBase, yBase, largMeio, altBtn);
+                painelToque.adicionar(AcaoFim.ABRIR_CONTA, "CONTA", xBase + largMeio + gap, yBase, largMeio, altBtn);
+            } else {
+                painelToque.adicionar(AcaoFim.VOLTAR_INICIO, "MENU INICIAL", xBase, yBase, larguraInterna, altBtn);
+            }
         }
     }
 
@@ -189,10 +209,17 @@ public class TelaFimPartida implements Screen {
         if (larguraAtual != larguraTela || alturaAtual != alturaTela) {
             atualizarLayoutToque(larguraAtual, alturaAtual);
         }
-        float painelX = 60f;
-        float painelY = 60f;
-        float painelLarg = larguraAtual - 120f;
-        float painelAlt = alturaAtual - 120f;
+
+        shapeRenderer.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
+        shapeRenderer.updateMatrices();
+        spriteBatch.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
+
+        float margem = Math.max(12f, Math.min(48f, Math.min(larguraTela, alturaTela) * 0.04f));
+        float painelX = margem;
+        float painelY = margem;
+        float painelLarg = larguraTela - 2f * margem;
+        float painelAlt = alturaTela - 2f * margem;
+        float faixaTopo = Math.min(54f, painelAlt * 0.14f);
 
         Color corDestaque = corParaSituacao(sessao.getSituacao());
 
@@ -200,9 +227,9 @@ public class TelaFimPartida implements Screen {
         shapeRenderer.setColor(0.09f, 0.12f, 0.22f, 1.0f);
         shapeRenderer.rect(painelX, painelY, painelLarg, painelAlt);
 
-        // Faixa superior destacada com a cor do desfecho (Vitória / Derrota / Abandono)
+        // Faixa superior destacada com a cor do desfecho (Vitoria / Derrota / Abandono)
         shapeRenderer.setColor(corDestaque.r * 0.45f, corDestaque.g * 0.45f, corDestaque.b * 0.45f, 1.0f);
-        shapeRenderer.rect(painelX, painelY + painelAlt - 64f, painelLarg, 64f);
+        shapeRenderer.rect(painelX, painelY + painelAlt - faixaTopo, painelLarg, faixaTopo);
         shapeRenderer.end();
 
         shapeRenderer.begin(ShapeType.Line);
@@ -211,38 +238,32 @@ public class TelaFimPartida implements Screen {
         shapeRenderer.end();
 
         Missao missao = sessao.getMissao();
-        float x = painelX + 36f;
-        float y = painelY + painelAlt - 26f;
-        float passo = 26f;
+        float pad = Math.max(12f, margem * 0.6f);
+        float x = painelX + pad;
+        float larguraTexto = Math.max(160f, painelLarg - 2f * pad);
+        float y = painelY + painelAlt - Math.max(14f, (faixaTopo - 14f) / 2f);
+        float passo = Math.max(17f, Math.min(26f, (painelAlt - faixaTopo - 110f) / 10f));
 
         spriteBatch.begin();
         font.setColor(corDestaque);
-        font.draw(spriteBatch, "RELATORIO FINAL DA MISSAO MARTE", x, y);
+        font.draw(spriteBatch, "RELATORIO FINAL DA MISSAO MARTE", x, y, larguraTexto, Align.left, false);
 
-        y -= passo * 1.9f;
-        font.draw(spriteBatch, "Desfecho: " + descreverResultado(), x, y);
+        y = painelY + painelAlt - faixaTopo - passo * 0.8f;
+        font.draw(spriteBatch, "Desfecho: " + descreverResultado(), x, y, larguraTexto, Align.left, true);
 
         font.setColor(Color.WHITE);
-        y -= passo * 1.4f;
-        font.draw(spriteBatch, "Dificuldade jogada: " + sessao.getDificuldade(), x, y);
+        y -= passo * (larguraTexto < 420f ? 2.1f : 1.4f);
+        font.draw(spriteBatch, "Dificuldade: " + sessao.getDificuldade() + " | Pontos: " + sessao.getPontos(),
+                x, y, larguraTexto, Align.left, true);
         y -= passo;
-        font.draw(spriteBatch, "Pontuacao final: " + sessao.getPontos(), x, y);
+        font.draw(spriteBatch, "Movimentos: " + sessao.getMovimentos() + " | Duracao: " + sessao.getDuracaoSegundos() + " s",
+                x, y, larguraTexto, Align.left, true);
         y -= passo;
-        font.draw(spriteBatch, "Movimentos realizados: " + sessao.getMovimentos(), x, y);
-        y -= passo;
-        font.draw(spriteBatch, "Passageiros salvos: " + missao.getEntregues() + " de " + missao.getTotal(), x, y);
-        y -= passo;
-        font.draw(spriteBatch, "Duracao total da partida: " + sessao.getDuracaoSegundos() + " segundos", x, y);
-
-        y -= passo * 1.5f;
-        font.setColor(0.65f, 0.88f, 1.0f, 1.0f);
-        font.draw(spriteBatch, "[ENTER] Jogar novamente na mesma dificuldade", x, y);
-        y -= passo;
-        font.draw(spriteBatch, "[ESC]   Voltar ao menu inicial de selecao", x, y);
-        font.setColor(Color.WHITE);
+        font.draw(spriteBatch, "Passageiros salvos: " + missao.getEntregues() + " de " + missao.getTotal(),
+                x, y, larguraTexto, Align.left, true);
         if (jogo != null) {
-            font.draw(spriteBatch, jogo.getConta().envio(sessao), x, y - 26, painelLarg - 72, com.badlogic.gdx.utils.Align.left, true);
-            font.draw(spriteBatch, "[F1] Consultar conta / historico / rankings", x, y - 58);
+            y -= passo * 1.3f;
+            font.draw(spriteBatch, jogo.getConta().envio(sessao), x, y, larguraTexto, Align.left, true);
         }
         spriteBatch.end();
 

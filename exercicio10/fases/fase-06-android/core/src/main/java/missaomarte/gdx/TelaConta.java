@@ -8,12 +8,11 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
-import com.badlogic.gdx.utils.viewport.FitViewport;
 import missaomarte.aplicacao.online.ContaOnline;
 
-/** Tela de conta por teclado e toque, no mesmo estilo do cliente da equipe. */
+/** Tela de conta por teclado e toque com layout responsivo para retrato e paisagem. */
 public final class TelaConta extends ScreenAdapter {
     public enum AcaoConta {
         ENTRAR,
@@ -28,12 +27,17 @@ public final class TelaConta extends ScreenAdapter {
         PROXIMA_PAGINA
     }
 
+    private static final float LARGURA_PADRAO = 1000f;
+    private static final float ALTURA_PADRAO = 700f;
+
     private final MissaoMarteGame jogo;
     private final ContaOnline conta;
-    private final FitViewport viewport = new FitViewport(1000, 700);
     private final PainelToque<AcaoConta> painelToque = new PainelToque<>();
     private final ControleToque<AcaoConta> controleToque;
     private final InputMultiplexer entradaCombinada;
+    private float larguraTela = LARGURA_PADRAO;
+    private float alturaTela = ALTURA_PADRAO;
+    private float baseConteudoY;
     private ShapeRenderer shapeRenderer;
     private SpriteBatch batch;
     private BitmapFont fonte;
@@ -59,31 +63,61 @@ public final class TelaConta extends ScreenAdapter {
     public TelaConta(MissaoMarteGame jogo) {
         this.jogo = jogo;
         this.conta = jogo.getConta();
-        this.controleToque = new ControleToque<>(painelToque, this::executarAcaoConta, (screenX, screenY) -> {
-            if (Gdx.graphics != null && viewport.getScreenWidth() > 0 && viewport.getScreenHeight() > 0) {
-                return viewport.unproject(new Vector2(screenX, screenY));
-            }
-            return new Vector2(screenX, 700f - screenY);
-        });
+        this.controleToque = new ControleToque<>(painelToque, this::executarAcaoConta, () -> this.alturaTela);
         this.entradaCombinada = new InputMultiplexer(entrada, controleToque);
-        configurarBotoesToque();
+        atualizarLayoutToque(this.larguraTela, this.alturaTela);
     }
 
-    private void configurarBotoesToque() {
-        painelToque.limpar();
-        float yTopo = 594f;
-        float h = 34f;
-        painelToque.adicionar(AcaoConta.ENTRAR, "Entrar", 35f, yTopo, 96f, h);
-        painelToque.adicionar(AcaoConta.CADASTRAR, "Cadastrar", 141f, yTopo, 112f, h);
-        painelToque.adicionar(AcaoConta.HISTORICO, "Historico", 263f, yTopo, 108f, h);
-        painelToque.adicionar(AcaoConta.RANKING, "Ranking", 381f, yTopo, 102f, h);
-        painelToque.adicionar(AcaoConta.LOCAL, "Local", 493f, yTopo, 88f, h);
-        painelToque.adicionar(AcaoConta.SAIR, "Sair", 591f, yTopo, 82f, h, PainelToque.COR_PERIGO);
-        painelToque.adicionar(AcaoConta.ATUALIZAR, "Atualizar", 683f, yTopo, 110f, h);
-        painelToque.adicionar(AcaoConta.VOLTAR_MENU, "Voltar", 803f, yTopo, 152f, h, PainelToque.COR_DESTAQUE);
+    private void atualizarLayoutToque(float largura, float altura) {
+        if (largura <= 0f || altura <= 0f) {
+            return;
+        }
+        this.larguraTela = largura;
+        this.alturaTela = altura;
 
-        painelToque.adicionar(AcaoConta.PAGINA_ANTERIOR, "< Anterior", 35f, 18f, 130f, h);
-        painelToque.adicionar(AcaoConta.PROXIMA_PAGINA, "Proxima >", 177f, 18f, 130f, h);
+        float margem = Math.max(10f, Math.min(28f, Math.min(largura, altura) * 0.03f));
+        float larguraUtil = Math.max(200f, largura - 2f * margem);
+        float gap = 6f;
+        float altBtn = Math.max(28f, Math.min(36f, altura * 0.08f));
+        float topoBotoes = altura - margem - 36f;
+
+        painelToque.limpar();
+        AcaoConta[] acoes = {
+                AcaoConta.ENTRAR, AcaoConta.CADASTRAR, AcaoConta.HISTORICO, AcaoConta.RANKING,
+                AcaoConta.LOCAL, AcaoConta.SAIR, AcaoConta.ATUALIZAR, AcaoConta.VOLTAR_MENU
+        };
+        String[] rotulos = {
+                "Entrar", "Cadastrar", "Historico", "Ranking",
+                "Local", "Sair", "Atualizar", "Voltar"
+        };
+
+        if (larguraUtil >= 680f) {
+            float largBtn = (larguraUtil - gap * 7f) / 8f;
+            float yLinha = topoBotoes - altBtn;
+            for (int i = 0; i < acoes.length; i++) {
+                var cor = acoes[i] == AcaoConta.SAIR ? PainelToque.COR_PERIGO
+                        : (acoes[i] == AcaoConta.VOLTAR_MENU ? PainelToque.COR_DESTAQUE : PainelToque.COR_PADRAO);
+                painelToque.adicionar(acoes[i], rotulos[i], margem + i * (largBtn + gap), yLinha, largBtn, altBtn, cor);
+            }
+            this.baseConteudoY = yLinha - 14f;
+        } else {
+            float largBtn = (larguraUtil - gap * 3f) / 4f;
+            float yLinha1 = topoBotoes - altBtn;
+            float yLinha2 = yLinha1 - altBtn - gap;
+            for (int i = 0; i < 4; i++) {
+                painelToque.adicionar(acoes[i], rotulos[i], margem + i * (largBtn + gap), yLinha1, largBtn, altBtn);
+            }
+            for (int i = 4; i < 8; i++) {
+                var cor = acoes[i] == AcaoConta.SAIR ? PainelToque.COR_PERIGO
+                        : (acoes[i] == AcaoConta.VOLTAR_MENU ? PainelToque.COR_DESTAQUE : PainelToque.COR_PADRAO);
+                painelToque.adicionar(acoes[i], rotulos[i], margem + (i - 4) * (largBtn + gap), yLinha2, largBtn, altBtn, cor);
+            }
+            this.baseConteudoY = yLinha2 - 14f;
+        }
+
+        float largPag = Math.min(130f, (larguraUtil - gap) / 2f);
+        painelToque.adicionar(AcaoConta.PAGINA_ANTERIOR, "< Anterior", margem, margem, largPag, altBtn);
+        painelToque.adicionar(AcaoConta.PROXIMA_PAGINA, "Proxima >", margem + largPag + gap, margem, largPag, altBtn);
     }
 
     public void executarAcaoConta(AcaoConta acao) {
@@ -149,6 +183,7 @@ public final class TelaConta extends ScreenAdapter {
     }
     @Override public void show() {
         if (Gdx.graphics != null) {
+            atualizarLayoutToque(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
             if (shapeRenderer == null) shapeRenderer = new ShapeRenderer();
             if (batch == null) batch = new SpriteBatch();
             if (fonte == null) fonte = new BitmapFont();
@@ -157,25 +192,43 @@ public final class TelaConta extends ScreenAdapter {
             Gdx.input.setInputProcessor(entradaCombinada);
         }
     }
-    @Override public void resize(int largura, int altura) { viewport.update(largura, altura, true); }
+    @Override public void resize(int largura, int altura) {
+        atualizarLayoutToque(largura, altura);
+    }
     @Override public void render(float delta) {
         ScreenUtils.clear(.05f, .07f, .16f, 1);
-        viewport.apply();
-        shapeRenderer.setProjectionMatrix(viewport.getCamera().combined);
-        batch.setProjectionMatrix(viewport.getCamera().combined);
+        float larguraAtual = Gdx.graphics.getWidth();
+        float alturaAtual = Gdx.graphics.getHeight();
+        if (larguraAtual != larguraTela || alturaAtual != alturaTela) {
+            atualizarLayoutToque(larguraAtual, alturaAtual);
+        }
+
+        shapeRenderer.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
+        shapeRenderer.updateMatrices();
+        batch.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
+
+        float margem = Math.max(10f, Math.min(28f, Math.min(larguraTela, alturaTela) * 0.03f));
+        float larguraTexto = Math.max(180f, larguraTela - 2f * margem);
+        float passo = Math.max(20f, Math.min(30f, alturaTela * 0.05f));
+
         batch.begin();
-        fonte.draw(batch, "CONTA E RESULTADOS | " + conta.nome(), 35, 670);
-        fonte.draw(batch, "[L] Entrar  [C] Cadastrar  [H] Historico  [R] Ranking  [O] Local  [S] Sair  [T] Atualizar  [ESC] Voltar", 35, 646);
-        fonte.draw(batch, conta.mensagem(), 35, 575, 920, com.badlogic.gdx.utils.Align.left, true);
+        fonte.draw(batch, "CONTA E RESULTADOS | " + conta.nome(), margem, alturaTela - margem, larguraTexto, Align.left, false);
+        fonte.draw(batch, conta.mensagem(), margem, baseConteudoY, larguraTexto, Align.left, true);
         if (formulario()) {
-            fonte.draw(batch, modo + " | TAB troca campo; ENTER envia; F1 volta ao menu", 35, 480);
-            fonte.draw(batch, "Nome (3-20 letras/numeros/_/-): " + (campoSenha ? "" : "> ") + nome, 35, 440);
-            fonte.draw(batch, "Senha (min. 8 caracteres, max. 72 bytes): " + (campoSenha ? "> " : "") + "*".repeat(Math.min(senha.length(), 24)), 35, 400);
-            fonte.draw(batch, "Senha apagada apos envio. Para tentar novamente, digite-a de novo.", 35, 355);
+            float y = baseConteudoY - passo * 1.8f;
+            fonte.draw(batch, modo + " | TAB troca campo; ENTER envia; F1 volta ao menu", margem, y, larguraTexto, Align.left, true);
+            y -= passo * 1.4f;
+            fonte.draw(batch, "Nome (3-20): " + (campoSenha ? "" : "> ") + nome, margem, y, larguraTexto, Align.left, true);
+            y -= passo * 1.2f;
+            fonte.draw(batch, "Senha (8+): " + (campoSenha ? "> " : "") + "*".repeat(Math.min(senha.length(), 24)), margem, y, larguraTexto, Align.left, true);
         } else {
-            float y = 475;
-            for (String linha : conta.linhas()) { fonte.draw(batch, linha, 35, y, 920, com.badlogic.gdx.utils.Align.left, true); y -= 35; }
-            if (modo.equals("HISTORICO")) fonte.draw(batch, "Setas esquerda/direita ou botoes abaixo: mudar pagina", 35, 76);
+            float y = baseConteudoY - passo * 1.8f;
+            float limiteInferior = margem + 52f;
+            for (String linha : conta.linhas()) {
+                if (y < limiteInferior) break;
+                fonte.draw(batch, linha, margem, y, larguraTexto, Align.left, true);
+                y -= passo;
+            }
         }
         batch.end();
         painelToque.desenhar(shapeRenderer, batch, fonte);

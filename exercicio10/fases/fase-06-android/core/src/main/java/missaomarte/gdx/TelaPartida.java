@@ -9,6 +9,8 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
 import java.util.function.Consumer;
 import missaomarte.aplicacao.Acao;
@@ -22,10 +24,51 @@ import missaomarte.dominio.Perigo;
 import missaomarte.gdx.FeedbackPartida.TipoEfeitoVisual;
 
 public class TelaPartida implements Screen {
-    private static final float MARGEM_GRADE = 36f;
-    private static final float LARGURA_PAINEL = 270f;
     private static final float LARGURA_PADRAO = 800f;
     private static final float ALTURA_PADRAO = 600f;
+
+    public static final class LayoutPartida {
+        private final float larguraTela;
+        private final float alturaTela;
+        private final boolean retrato;
+        private final Rectangle areaTabuleiro;
+        private final Rectangle areaHud;
+        private final Rectangle areaControles;
+
+        public LayoutPartida(float larguraTela, float alturaTela, boolean retrato,
+                             Rectangle areaTabuleiro, Rectangle areaHud, Rectangle areaControles) {
+            this.larguraTela = larguraTela;
+            this.alturaTela = alturaTela;
+            this.retrato = retrato;
+            this.areaTabuleiro = new Rectangle(areaTabuleiro);
+            this.areaHud = new Rectangle(areaHud);
+            this.areaControles = new Rectangle(areaControles);
+        }
+
+        public float getLarguraTela() {
+            return larguraTela;
+        }
+
+        public float getAlturaTela() {
+            return alturaTela;
+        }
+
+        public boolean isRetrato() {
+            return retrato;
+        }
+
+        public Rectangle getAreaTabuleiro() {
+            return new Rectangle(areaTabuleiro);
+        }
+
+        public Rectangle getAreaHud() {
+            return new Rectangle(areaHud);
+        }
+
+        public Rectangle getAreaControles() {
+            return new Rectangle(areaControles);
+        }
+    }
 
     private final SessaoPartida sessao;
     private final Consumer<SessaoPartida> aoEncerrarPartida;
@@ -37,6 +80,7 @@ public class TelaPartida implements Screen {
     private final boolean descartarAudioNoDispose;
     private float larguraTela = LARGURA_PADRAO;
     private float alturaTela = ALTURA_PADRAO;
+    private LayoutPartida layoutAtual;
     private GeradorSprites geradorSprites;
     private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
@@ -116,6 +160,10 @@ public class TelaPartida implements Screen {
 
     public PainelToque<Acao> getPainelToque() {
         return painelToque;
+    }
+
+    public LayoutPartida getLayoutAtual() {
+        return layoutAtual;
     }
 
     public FeedbackPartida getFeedback() {
@@ -200,22 +248,26 @@ public class TelaPartida implements Screen {
 
         float larguraAtual = Gdx.graphics.getWidth();
         float alturaAtual = Gdx.graphics.getHeight();
-        if (larguraAtual != larguraTela || alturaAtual != alturaTela) {
+        if (larguraAtual != larguraTela || alturaAtual != alturaTela || layoutAtual == null) {
             atualizarLayoutToque(larguraAtual, alturaAtual);
         }
-        float areaGradeDisp = Math.min(larguraAtual - LARGURA_PAINEL - MARGEM_GRADE * 2, alturaAtual - MARGEM_GRADE * 2);
-        float tamanhoCelula = Math.max(16f, areaGradeDisp / totalCelulas);
-        float tamanhoGrade = tamanhoCelula * totalCelulas;
-        float origemBaseX = MARGEM_GRADE;
-        float origemBaseY = (alturaAtual - tamanhoGrade) / 2f;
-        float origemX = origemBaseX + feedback.getDeslocamentoTremorX();
-        float origemY = origemBaseY + feedback.getDeslocamentoTremorY();
-        float painelX = origemBaseX + tamanhoGrade + 24f;
 
-        desenharMolduraHud(origemX, origemY, tamanhoGrade, painelX, larguraAtual - painelX - 24f, alturaAtual);
+        shapeRenderer.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
+        shapeRenderer.updateMatrices();
+        spriteBatch.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
+
+        Rectangle areaTabuleiro = layoutAtual.getAreaTabuleiro();
+        Rectangle areaHud = layoutAtual.getAreaHud();
+        Rectangle areaControles = layoutAtual.getAreaControles();
+        float tamanhoGrade = areaTabuleiro.width;
+        float tamanhoCelula = tamanhoGrade / totalCelulas;
+        float origemX = areaTabuleiro.x + feedback.getDeslocamentoTremorX();
+        float origemY = areaTabuleiro.y + feedback.getDeslocamentoTremorY();
+
+        desenharMolduras(origemX, origemY, tamanhoGrade, areaHud, areaControles);
         desenharTabuleiroComSprites(missao, limite, totalCelulas, origemX, origemY, tamanhoCelula);
         desenharEfeitoVisualTabuleiro(origemX, origemY, tamanhoGrade);
-        desenharHudTexto(missao, painelX + 16f, alturaAtual - MARGEM_GRADE - 14f);
+        desenharHudTexto(missao, areaHud, layoutAtual.isRetrato());
         painelToque.desenhar(shapeRenderer, spriteBatch, font);
     }
 
@@ -226,52 +278,111 @@ public class TelaPartida implements Screen {
         this.larguraTela = largura;
         this.alturaTela = altura;
 
-        int totalCelulas = sessao.getMissao().getLimite() * 2 + 1;
-        float areaGradeDisp = Math.min(largura - LARGURA_PAINEL - MARGEM_GRADE * 2, altura - MARGEM_GRADE * 2);
-        float tamanhoCelula = Math.max(16f, areaGradeDisp / totalCelulas);
-        float tamanhoGrade = tamanhoCelula * totalCelulas;
-        float painelX = MARGEM_GRADE + tamanhoGrade + 24f;
-        float larguraPainel = Math.max(220f, largura - painelX - 24f);
-        float painelY = MARGEM_GRADE;
+        boolean retrato = altura > largura;
+        float margem = Math.max(8f, Math.min(20f, Math.min(largura, altura) * 0.03f));
+        float gap = Math.max(8f, margem * 0.75f);
 
-        float btnTam = 38f;
-        float gap = 4f;
-        float dpadX = painelX + 10f;
-        float dpadY = painelY + 10f;
-        float acaoX = dpadX + btnTam * 3f + gap * 2f + 10f;
-        float acaoLarg = Math.max(84f, painelX + larguraPainel - acaoX - 10f);
+        Rectangle areaTabuleiro;
+        Rectangle areaHud;
+        Rectangle areaControles;
 
-        painelToque.limpar();
-        painelToque.adicionar(Acao.CIMA, "^", dpadX + btnTam + gap, dpadY + (btnTam + gap) * 2f, btnTam, btnTam);
-        painelToque.adicionar(Acao.BAIXO, "v", dpadX + btnTam + gap, dpadY, btnTam, btnTam);
-        painelToque.adicionar(Acao.ESQUERDA, "<", dpadX, dpadY + btnTam + gap, btnTam, btnTam);
-        painelToque.adicionar(Acao.DIREITA, ">", dpadX + (btnTam + gap) * 2f, dpadY + btnTam + gap, btnTam, btnTam);
-        painelToque.adicionar(Acao.EMBARCAR, "EMBARCAR", acaoX, dpadY + 62f, acaoLarg, 46f, PainelToque.COR_DESTAQUE);
-        painelToque.adicionar(Acao.ABANDONAR, "SAIR", acaoX, dpadY + 6f, acaoLarg, 46f, PainelToque.COR_PERIGO);
+        if (retrato) {
+            float larguraUtil = Math.max(120f, largura - 2f * margem);
+            float alturaHud = Math.max(84f, Math.min(130f, altura * 0.14f));
+            float alturaControles = Math.max(132f, Math.min(188f, altura * 0.22f));
+
+            areaHud = new Rectangle(margem, altura - margem - alturaHud, larguraUtil, alturaHud);
+            areaControles = new Rectangle(margem, margem, larguraUtil, alturaControles);
+
+            float yMinTab = areaControles.y + areaControles.height + gap;
+            float yMaxTab = areaHud.y - gap;
+            float alturaDispTab = Math.max(64f, yMaxTab - yMinTab);
+            float tamanhoGrade = Math.min(larguraUtil, alturaDispTab);
+            float tabX = (largura - tamanhoGrade) / 2f;
+            float tabY = yMinTab + (alturaDispTab - tamanhoGrade) / 2f;
+            areaTabuleiro = new Rectangle(tabX, tabY, tamanhoGrade, tamanhoGrade);
+        } else {
+            float larguraPainelDesejada = Math.max(220f, Math.min(340f, largura * 0.36f));
+            float larguraPainelMax = Math.max(160f, largura - 2f * margem - gap - 120f);
+            float larguraPainel = Math.min(larguraPainelDesejada, larguraPainelMax);
+
+            float larguraDispTab = Math.max(64f, largura - 2f * margem - gap - larguraPainel);
+            float alturaDispTab = Math.max(64f, altura - 2f * margem);
+            float tamanhoGrade = Math.min(larguraDispTab, alturaDispTab);
+            float tabX = margem;
+            float tabY = (altura - tamanhoGrade) / 2f;
+            areaTabuleiro = new Rectangle(tabX, tabY, tamanhoGrade, tamanhoGrade);
+
+            float painelX = tabX + tamanhoGrade + gap;
+            float painelLarg = Math.max(160f, largura - painelX - margem);
+            float alturaColuna = Math.max(120f, altura - 2f * margem);
+            float alturaControles = Math.min(156f, Math.max(108f, alturaColuna * 0.36f));
+            float hudY = margem + alturaControles + gap;
+            float hudAlt = Math.max(60f, (altura - margem) - hudY);
+
+            areaControles = new Rectangle(painelX, margem, painelLarg, alturaControles);
+            areaHud = new Rectangle(painelX, hudY, painelLarg, hudAlt);
+        }
+
+        this.layoutAtual = new LayoutPartida(largura, altura, retrato, areaTabuleiro, areaHud, areaControles);
+        posicionarBotoesEmAreaControles(areaControles);
     }
 
-    private void desenharMolduraHud(float origemX, float origemY, float tamanhoGrade,
-                                    float painelX, float larguraPainel, float alturaTela) {
-        float painelY = MARGEM_GRADE;
-        float alturaPainel = alturaTela - MARGEM_GRADE * 2;
+    private void posicionarBotoesEmAreaControles(Rectangle areaControles) {
+        float pad = 8f;
+        float gapBtn = 6f;
+        float ix = areaControles.x + pad;
+        float iy = areaControles.y + pad;
+        float iw = Math.max(80f, areaControles.width - 2f * pad);
+        float ih = Math.max(60f, areaControles.height - 2f * pad);
+
+        float dpadLado = Math.min(ih, iw * 0.48f);
+        float btnTam = Math.max(18f, (dpadLado - 2f * gapBtn) / 3f);
+        float dpadTotal = btnTam * 3f + gapBtn * 2f;
+        float dpadX = ix;
+        float dpadY = iy + (ih - dpadTotal) / 2f;
+
+        float acaoX = dpadX + dpadTotal + Math.max(10f, gapBtn * 2f);
+        float acaoLarg = Math.max(60f, (ix + iw) - acaoX);
+        float acaoAlt = Math.max(24f, Math.min(52f, (ih - gapBtn) / 2f));
+        float acaoTotalAlt = acaoAlt * 2f + gapBtn;
+        float acaoBaseY = iy + (ih - acaoTotalAlt) / 2f;
+
+        painelToque.limpar();
+        painelToque.adicionar(Acao.CIMA, "^", dpadX + btnTam + gapBtn, dpadY + (btnTam + gapBtn) * 2f, btnTam, btnTam);
+        painelToque.adicionar(Acao.BAIXO, "v", dpadX + btnTam + gapBtn, dpadY, btnTam, btnTam);
+        painelToque.adicionar(Acao.ESQUERDA, "<", dpadX, dpadY + btnTam + gapBtn, btnTam, btnTam);
+        painelToque.adicionar(Acao.DIREITA, ">", dpadX + (btnTam + gapBtn) * 2f, dpadY + btnTam + gapBtn, btnTam, btnTam);
+        painelToque.adicionar(Acao.EMBARCAR, "EMBARCAR", acaoX, acaoBaseY + acaoAlt + gapBtn, acaoLarg, acaoAlt, PainelToque.COR_DESTAQUE);
+        painelToque.adicionar(Acao.ABANDONAR, "SAIR", acaoX, acaoBaseY, acaoLarg, acaoAlt, PainelToque.COR_PERIGO);
+    }
+
+    private void desenharMolduras(float origemX, float origemY, float tamanhoGrade,
+                                  Rectangle areaHud, Rectangle areaControles) {
+        float faixaTopo = Math.min(28f, areaHud.height * 0.30f);
 
         shapeRenderer.begin(ShapeType.Filled);
         // Sombra / moldura externa do tabuleiro
         shapeRenderer.setColor(0.20f, 0.10f, 0.08f, 1.0f);
         shapeRenderer.rect(origemX - 4f, origemY - 4f, tamanhoGrade + 8f, tamanhoGrade + 8f);
 
-        // Fundo do painel lateral de telemetria (HUD)
+        // Fundo do painel de telemetria (HUD)
         shapeRenderer.setColor(0.10f, 0.13f, 0.22f, 1.0f);
-        shapeRenderer.rect(painelX, painelY, larguraPainel, alturaPainel);
+        shapeRenderer.rect(areaHud.x, areaHud.y, areaHud.width, areaHud.height);
 
-        // Faixa de cabeçalho do HUD
+        // Faixa de cabecalho do HUD
         shapeRenderer.setColor(0.18f, 0.26f, 0.44f, 1.0f);
-        shapeRenderer.rect(painelX, painelY + alturaPainel - 38f, larguraPainel, 38f);
+        shapeRenderer.rect(areaHud.x, areaHud.y + areaHud.height - faixaTopo, areaHud.width, faixaTopo);
+
+        // Fundo do painel de controles de toque
+        shapeRenderer.setColor(0.09f, 0.11f, 0.19f, 1.0f);
+        shapeRenderer.rect(areaControles.x, areaControles.y, areaControles.width, areaControles.height);
         shapeRenderer.end();
 
         shapeRenderer.begin(ShapeType.Line);
         shapeRenderer.setColor(0.32f, 0.48f, 0.75f, 1.0f);
-        shapeRenderer.rect(painelX, painelY, larguraPainel, alturaPainel);
+        shapeRenderer.rect(areaHud.x, areaHud.y, areaHud.width, areaHud.height);
+        shapeRenderer.rect(areaControles.x, areaControles.y, areaControles.width, areaControles.height);
         shapeRenderer.end();
     }
 
@@ -346,56 +457,78 @@ public class TelaPartida implements Screen {
         shapeRenderer.end();
     }
 
-    private void desenharHudTexto(Missao missao, float textoX, float topoY) {
+    private void desenharHudTexto(Missao missao, Rectangle areaHud, boolean retrato) {
         Nave nave = missao.getNave();
+        float textoX = areaHud.x + 12f;
+        float larguraTexto = Math.max(80f, areaHud.width - 24f);
+        float topoY = areaHud.y + areaHud.height - 8f;
+
         spriteBatch.begin();
-        float y = topoY;
-        float passo = 19f;
+        if (retrato || areaHud.height < 230f) {
+            float passo = Math.max(16f, (areaHud.height - 16f) / 4.5f);
+            float y = topoY;
+            font.setColor(0.55f, 0.88f, 1.0f, 1.0f);
+            font.draw(spriteBatch, "MISSAO MARTE | " + sessao.getDificuldade() + " | " + sessao.getDuracaoSegundos() + "s",
+                    textoX, y, larguraTexto, Align.left, false);
+            y -= passo * 1.2f;
+            font.setColor(Color.WHITE);
+            font.draw(spriteBatch, "Pts: " + sessao.getPontos() + " | Vidas: " + nave.getVidas()
+                    + " | Mov: " + sessao.getMovimentos(), textoX, y, larguraTexto, Align.left, false);
+            y -= passo;
+            font.draw(spriteBatch, "A bordo: " + missao.getABordo() + "/" + nave.getCapacidade()
+                    + " | Entregues: " + missao.getEntregues() + "/" + missao.getTotal()
+                    + " | Pos: (" + nave.getX() + "," + nave.getY() + ")", textoX, y, larguraTexto, Align.left, false);
+            y -= passo;
+            font.setColor(corParaAviso(sessao.getAviso()));
+            font.draw(spriteBatch, "Aviso: " + descreverAviso(sessao.getAviso()),
+                    textoX, y, larguraTexto, Align.left, false);
+        } else {
+            float y = topoY;
+            float passo = Math.min(20f, Math.max(15f, (areaHud.height - 20f) / 17.5f));
 
-        font.setColor(0.55f, 0.88f, 1.0f, 1.0f);
-        font.draw(spriteBatch, "TELEMETRIA - MISSAO MARTE", textoX, y);
+            font.setColor(0.55f, 0.88f, 1.0f, 1.0f);
+            font.draw(spriteBatch, "TELEMETRIA - MISSAO MARTE", textoX, y, larguraTexto, Align.left, false);
 
-        y -= passo * 1.7f;
-        font.setColor(Color.WHITE);
-        font.draw(spriteBatch, "Dificuldade: " + sessao.getDificuldade(), textoX, y);
-        y -= passo;
-        font.draw(spriteBatch, "Pontuacao: " + sessao.getPontos(), textoX, y);
-        y -= passo;
-        font.draw(spriteBatch, "Vidas restantes: " + nave.getVidas(), textoX, y);
-        y -= passo;
-        font.draw(spriteBatch, "Movimentos: " + sessao.getMovimentos(), textoX, y);
-        y -= passo;
-        font.draw(spriteBatch, "Tempo decorrido: " + sessao.getDuracaoSegundos() + " s", textoX, y);
+            y -= passo * 1.6f;
+            font.setColor(Color.WHITE);
+            font.draw(spriteBatch, "Dificuldade: " + sessao.getDificuldade(), textoX, y, larguraTexto, Align.left, false);
+            y -= passo;
+            font.draw(spriteBatch, "Pontuacao: " + sessao.getPontos(), textoX, y, larguraTexto, Align.left, false);
+            y -= passo;
+            font.draw(spriteBatch, "Vidas restantes: " + nave.getVidas(), textoX, y, larguraTexto, Align.left, false);
+            y -= passo;
+            font.draw(spriteBatch, "Movimentos: " + sessao.getMovimentos(), textoX, y, larguraTexto, Align.left, false);
+            y -= passo;
+            font.draw(spriteBatch, "Tempo decorrido: " + sessao.getDuracaoSegundos() + " s", textoX, y, larguraTexto, Align.left, false);
 
-        y -= passo * 1.35f;
-        font.setColor(0.95f, 0.85f, 0.35f, 1.0f);
-        font.draw(spriteBatch, "PASSAGEIROS", textoX, y);
-        font.setColor(Color.WHITE);
-        y -= passo;
-        font.draw(spriteBatch, "A bordo: " + missao.getABordo() + " / " + nave.getCapacidade(), textoX, y);
-        y -= passo;
-        font.draw(spriteBatch, "Entregues: " + missao.getEntregues() + " / " + missao.getTotal(), textoX, y);
-        y -= passo;
-        font.draw(spriteBatch, "Posicao nave: (" + nave.getX() + ", " + nave.getY() + ")", textoX, y);
+            y -= passo * 1.25f;
+            font.setColor(0.95f, 0.85f, 0.35f, 1.0f);
+            font.draw(spriteBatch, "PASSAGEIROS", textoX, y, larguraTexto, Align.left, false);
+            font.setColor(Color.WHITE);
+            y -= passo;
+            font.draw(spriteBatch, "A bordo: " + missao.getABordo() + " / " + nave.getCapacidade(), textoX, y, larguraTexto, Align.left, false);
+            y -= passo;
+            font.draw(spriteBatch, "Entregues: " + missao.getEntregues() + " / " + missao.getTotal(), textoX, y, larguraTexto, Align.left, false);
+            y -= passo;
+            font.draw(spriteBatch, "Posicao nave: (" + nave.getX() + ", " + nave.getY() + ")", textoX, y, larguraTexto, Align.left, false);
 
-        y -= passo * 1.35f;
-        font.setColor(0.55f, 0.88f, 1.0f, 1.0f);
-        font.draw(spriteBatch, "STATUS DO SISTEMA", textoX, y);
-        y -= passo;
-        font.setColor(corParaAviso(sessao.getAviso()));
-        font.draw(spriteBatch, "Aviso: " + descreverAviso(sessao.getAviso()), textoX, y);
+            y -= passo * 1.25f;
+            font.setColor(0.55f, 0.88f, 1.0f, 1.0f);
+            font.draw(spriteBatch, "STATUS DO SISTEMA", textoX, y, larguraTexto, Align.left, false);
+            y -= passo;
+            font.setColor(corParaAviso(sessao.getAviso()));
+            font.draw(spriteBatch, "Aviso: " + descreverAviso(sessao.getAviso()), textoX, y, larguraTexto, Align.left, false);
 
-        y -= passo * 1.45f;
-        font.setColor(0.75f, 0.82f, 0.92f, 1.0f);
-        font.draw(spriteBatch, "LEGENDA DE SPRITES", textoX, y);
-        y -= passo * 0.95f;
-        font.draw(spriteBatch, "- Foguete: Nave de resgate", textoX, y);
-        y -= passo * 0.9f;
-        font.draw(spriteBatch, "- Plataforma H: Base (0,0)", textoX, y);
-        y -= passo * 0.9f;
-        font.draw(spriteBatch, "- Astronauta: Passageiro", textoX, y);
-        y -= passo * 0.9f;
-        font.draw(spriteBatch, "- Rocha/Cratera: Perigo", textoX, y);
+            if (areaHud.height >= 340f) {
+                y -= passo * 1.3f;
+                font.setColor(0.75f, 0.82f, 0.92f, 1.0f);
+                font.draw(spriteBatch, "LEGENDA DE SPRITES", textoX, y, larguraTexto, Align.left, false);
+                y -= passo * 0.9f;
+                font.draw(spriteBatch, "- Foguete: Nave | H: Base (0,0)", textoX, y, larguraTexto, Align.left, false);
+                y -= passo * 0.9f;
+                font.draw(spriteBatch, "- Astronauta: Passageiro | Rocha: Perigo", textoX, y, larguraTexto, Align.left, false);
+            }
+        }
 
         font.setColor(Color.WHITE);
         spriteBatch.end();

@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
 import java.util.function.Consumer;
 import missaomarte.dominio.Dificuldade;
@@ -142,21 +143,31 @@ public class TelaInicio implements Screen {
         this.larguraTela = largura;
         this.alturaTela = altura;
 
-        painelToque.limpar();
-        float xBase = 80f;
-        float yDificuldade = 122f;
-        float yAcoes = 58f;
+        float margem = Math.max(14f, Math.min(48f, Math.min(largura, altura) * 0.05f));
+        float larguraUtil = Math.max(180f, largura - 2f * margem);
+        float larguraGrupo = Math.min(larguraUtil, 520f);
+        float xBase = altura > largura ? margem + (larguraUtil - larguraGrupo) / 2f : margem;
+        float gap = 10f;
+        float altAcao = Math.max(36f, Math.min(48f, altura * 0.10f));
+        float altDif = Math.max(34f, Math.min(44f, altura * 0.09f));
+        float yAcoes = margem;
+        float yDificuldade = yAcoes + altAcao + gap;
+        float largDif = (larguraGrupo - 2f * gap) / 3f;
 
-        painelToque.adicionar(AcaoMenu.DIFICULDADE_FACIL, "FACIL", xBase, yDificuldade, 130f, 44f,
+        painelToque.limpar();
+        painelToque.adicionar(AcaoMenu.DIFICULDADE_FACIL, "FACIL", xBase, yDificuldade, largDif, altDif,
                 dificuldadeSelecionada == Dificuldade.FACIL ? PainelToque.COR_DESTAQUE : PainelToque.COR_PADRAO);
-        painelToque.adicionar(AcaoMenu.DIFICULDADE_MEDIO, "MEDIO", xBase + 146f, yDificuldade, 130f, 44f,
+        painelToque.adicionar(AcaoMenu.DIFICULDADE_MEDIO, "MEDIO", xBase + largDif + gap, yDificuldade, largDif, altDif,
                 dificuldadeSelecionada == Dificuldade.MEDIO ? PainelToque.COR_DESTAQUE : PainelToque.COR_PADRAO);
-        painelToque.adicionar(AcaoMenu.DIFICULDADE_DIFICIL, "DIFICIL", xBase + 292f, yDificuldade, 130f, 44f,
+        painelToque.adicionar(AcaoMenu.DIFICULDADE_DIFICIL, "DIFICIL", xBase + (largDif + gap) * 2f, yDificuldade, largDif, altDif,
                 dificuldadeSelecionada == Dificuldade.DIFICIL ? PainelToque.COR_DESTAQUE : PainelToque.COR_PADRAO);
 
-        painelToque.adicionar(AcaoMenu.INICIAR, "INICIAR PARTIDA", xBase, yAcoes, 210f, 48f, PainelToque.COR_DESTAQUE);
         if (jogo != null) {
-            painelToque.adicionar(AcaoMenu.ABRIR_CONTA, "CONTA / RANKING", xBase + 226f, yAcoes, 196f, 48f);
+            float largAcao = (larguraGrupo - gap) / 2f;
+            painelToque.adicionar(AcaoMenu.INICIAR, "INICIAR PARTIDA", xBase, yAcoes, largAcao, altAcao, PainelToque.COR_DESTAQUE);
+            painelToque.adicionar(AcaoMenu.ABRIR_CONTA, "CONTA / RANKING", xBase + largAcao + gap, yAcoes, largAcao, altAcao);
+        } else {
+            painelToque.adicionar(AcaoMenu.INICIAR, "INICIAR PARTIDA", xBase, yAcoes, Math.min(larguraGrupo, 240f), altAcao, PainelToque.COR_DESTAQUE);
         }
     }
 
@@ -190,28 +201,32 @@ public class TelaInicio implements Screen {
             atualizarLayoutToque(larguraAtual, alturaAtual);
         }
 
-        float x = 80f;
-        float y = alturaAtual - 64f;
-        float passo = 28f;
+        shapeRenderer.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
+        shapeRenderer.updateMatrices();
+        spriteBatch.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
+
+        float margem = Math.max(14f, Math.min(48f, Math.min(larguraTela, alturaTela) * 0.05f));
+        float x = margem;
+        float larguraTexto = Math.max(160f, larguraTela - 2f * margem);
+        float areaTextoDisp = Math.max(120f, alturaTela - 140f - margem);
+        float passo = Math.max(18f, Math.min(28f, areaTextoDisp / 10.5f));
+        float y = alturaTela - margem;
 
         spriteBatch.begin();
-        font.draw(spriteBatch, "==== MISSAO MARTE ====", x, y);
-        y -= passo * 1.5f;
-        font.draw(spriteBatch, "Controles da Partida:", x, y);
-        y -= passo;
-        font.draw(spriteBatch, " - W/A/S/D, Setas ou D-pad: Mover a nave", x, y);
-        y -= passo;
-        font.draw(spriteBatch, " - C / Espaco / Enter ou botao EMBARCAR: Embarcar passageiro", x, y);
-        y -= passo;
-        font.draw(spriteBatch, " - Q / Esc ou botao SAIR: Abandonar a missao", x, y);
-        y -= passo * 1.5f;
-        font.draw(spriteBatch, "Escolha a dificuldade (1-Facil, 2-Medio, 3-Dificil ou toque nos botoes):", x, y);
-        y -= passo;
-        font.draw(spriteBatch, "Dificuldade selecionada: " + dificuldadeSelecionada
-                + " (" + dificuldadeSelecionada.getPontosIniciais() + " pontos iniciais)", x, y);
+        font.draw(spriteBatch, "==== MISSAO MARTE ====", x, y, larguraTexto, Align.left, false);
         y -= passo * 1.4f;
-        font.draw(spriteBatch, "Pressione ENTER ou toque em INICIAR PARTIDA", x, y);
-        if (jogo != null) font.draw(spriteBatch, "[F1] Conta / historico / rankings | " + jogo.getConta().nome(), x, y - 30);
+        font.draw(spriteBatch, "Controles: W/A/S/D, Setas ou D-pad | Embarcar: C/Espaco | Sair: Q/Esc", x, y, larguraTexto, Align.left, true);
+        y -= passo * (larguraTexto < 460f ? 2.1f : 1.3f);
+        font.draw(spriteBatch, "Escolha a dificuldade (1-Facil, 2-Medio, 3-Dificil ou toque abaixo):", x, y, larguraTexto, Align.left, true);
+        y -= passo * (larguraTexto < 460f ? 1.8f : 1.15f);
+        font.draw(spriteBatch, "Dificuldade: " + dificuldadeSelecionada
+                + " (" + dificuldadeSelecionada.getPontosIniciais() + " pts iniciais)", x, y, larguraTexto, Align.left, true);
+        y -= passo * 1.3f;
+        font.draw(spriteBatch, "Pressione ENTER ou toque em INICIAR PARTIDA", x, y, larguraTexto, Align.left, true);
+        if (jogo != null) {
+            y -= passo * 1.3f;
+            font.draw(spriteBatch, "[F1] Conta / historico / rankings | " + jogo.getConta().nome(), x, y, larguraTexto, Align.left, true);
+        }
         spriteBatch.end();
 
         painelToque.desenhar(shapeRenderer, spriteBatch, font);

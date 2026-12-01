@@ -39,6 +39,7 @@ public class TelaInicio implements Screen {
     private SpriteBatch spriteBatch;
     private BitmapFont font;
     private boolean descartada;
+    private boolean saidaSolicitada;
 
     public TelaInicio(MissaoMarteGame jogo) {
         this(jogo, jogo.getDificuldadeAtual(), jogo::iniciarNovaPartida);
@@ -95,6 +96,13 @@ public class TelaInicio implements Screen {
     }
 
     public boolean processarTecla(int keycode) {
+        if (keycode == Keys.BACK) {
+            saidaSolicitada = true;
+            if (Gdx.app != null) {
+                Gdx.app.exit();
+            }
+            return true;
+        }
         if (keycode == Keys.F1 && jogo != null) {
             executarAcaoMenu(AcaoMenu.ABRIR_CONTA);
             return true;
@@ -134,6 +142,10 @@ public class TelaInicio implements Screen {
 
     public boolean isDescartada() {
         return descartada;
+    }
+
+    public boolean isSaidaSolicitada() {
+        return saidaSolicitada;
     }
 
     private void atualizarLayoutToque(float largura, float altura) {
@@ -187,6 +199,7 @@ public class TelaInicio implements Screen {
             }
         }
         if (Gdx.input != null) {
+            Gdx.input.setCatchKey(Keys.BACK, true);
             Gdx.input.setInputProcessor(entradaCombinada);
         }
     }

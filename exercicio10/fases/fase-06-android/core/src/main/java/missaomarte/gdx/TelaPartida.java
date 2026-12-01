@@ -1,6 +1,8 @@
 package missaomarte.gdx;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
@@ -70,11 +72,19 @@ public class TelaPartida implements Screen {
         }
     }
 
+    public enum AcaoPausa {
+        RETOMAR,
+        ABANDONAR
+    }
+
     private final SessaoPartida sessao;
     private final Consumer<SessaoPartida> aoEncerrarPartida;
     private final ControleTeclado controleTeclado;
     private final PainelToque<Acao> painelToque;
     private final ControleToque<Acao> controleToque;
+    private final PainelToque<AcaoPausa> painelPausa;
+    private final ControleToque<AcaoPausa> controleToquePausa;
+    private final InputAdapter controleCicloDeVida;
     private final InputMultiplexer entradaCombinada;
     private final FeedbackPartida feedback;
     private final boolean descartarAudioNoDispose;
@@ -85,6 +95,7 @@ public class TelaPartida implements Screen {
     private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
     private BitmapFont font;
+    private boolean pausada;
     private boolean descartada;
     private boolean encerramentoNotificado;
 
@@ -126,11 +137,74 @@ public class TelaPartida implements Screen {
         this.controleTeclado = new ControleTeclado(this::encaminharAcao);
         this.painelToque = new PainelToque<>();
         this.controleToque = new ControleToque<>(this.painelToque, this::encaminharAcao, () -> this.alturaTela);
-        this.entradaCombinada = new InputMultiplexer(this.controleTeclado, this.controleToque);
+        this.painelPausa = new PainelToque<>();
+        this.controleToquePausa = new ControleToque<>(this.painelPausa, this::executarAcaoPausa, () -> this.alturaTela);
+        this.controleCicloDeVida = new InputAdapter() {
+            @Override
+            public boolean keyDown(int keycode) {
+                if (keycode == Input.Keys.BACK) {
+                    alternarPausa();
+                    return true;
+                }
+                if (pausada) {
+                    if (keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) {
+                        retomar();
+                    } else if (keycode == Input.Keys.ESCAPE) {
+                        executarAcaoPausa(AcaoPausa.ABANDONAR);
+                    }
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+                if (pausada) {
+                    controleToquePausa.touchDown(screenX, screenY, pointer, button);
+                    return true;
+                }
+                return false;
+            }
+        };
+        this.entradaCombinada = new InputMultiplexer(this.controleCicloDeVida, this.controleTeclado, this.controleToque);
         atualizarLayoutToque(this.larguraTela, this.alturaTela);
     }
 
+    private void executarAcaoPausa(AcaoPausa acao) {
+        if (acao == AcaoPausa.RETOMAR) {
+            retomar();
+        } else if (acao == AcaoPausa.ABANDONAR) {
+            pausada = false;
+            encaminharAcao(Acao.ABANDONAR);
+        }
+    }
+
+    public void pausar() {
+        if (sessao.getSituacao() == Situacao.EM_ANDAMENTO) {
+            pausada = true;
+        }
+    }
+
+    public void retomar() {
+        pausada = false;
+    }
+
+    public void alternarPausa() {
+        if (pausada) {
+            retomar();
+        } else {
+            pausar();
+        }
+    }
+
+    public boolean isPausada() {
+        return pausada;
+    }
+
     public void encaminharAcao(Acao acao) {
+        if (pausada) {
+            return;
+        }
         feedback.registrarAntesDaAcao();
         sessao.executar(acao);
         feedback.reagirAposAcao();
@@ -160,6 +234,18 @@ public class TelaPartida implements Screen {
 
     public PainelToque<Acao> getPainelToque() {
         return painelToque;
+    }
+
+    public PainelToque<AcaoPausa> getPainelPausa() {
+        return painelPausa;
+    }
+
+    public ControleToque<AcaoPausa> getControleToquePausa() {
+        return controleToquePausa;
+    }
+
+    public InputMultiplexer getEntradaCombinada() {
+        return entradaCombinada;
     }
 
     public LayoutPartida getLayoutAtual() {
@@ -225,13 +311,16 @@ public class TelaPartida implements Screen {
             }
         }
         if (Gdx.input != null) {
+            Gdx.input.setCatchKey(Input.Keys.BACK, true);
             Gdx.input.setInputProcessor(entradaCombinada);
         }
     }
 
     @Override
     public void render(float delta) {
-        feedback.atualizar(delta);
+        if (!pausada) {
+            feedback.atualizar(delta);
+        }
 
         if (sessao.getSituacao() != Situacao.EM_ANDAMENTO) {
             verificarEncerramento();
@@ -269,6 +358,9 @@ public class TelaPartida implements Screen {
         desenharEfeitoVisualTabuleiro(origemX, origemY, tamanhoGrade);
         desenharHudTexto(missao, areaHud, layoutAtual.isRetrato());
         painelToque.desenhar(shapeRenderer, spriteBatch, font);
+        if (pausada) {
+            desenharSobreposicaoPausa();
+        }
     }
 
     private void atualizarLayoutToque(float largura, float altura) {
@@ -326,6 +418,45 @@ public class TelaPartida implements Screen {
 
         this.layoutAtual = new LayoutPartida(largura, altura, retrato, areaTabuleiro, areaHud, areaControles);
         posicionarBotoesEmAreaControles(areaControles);
+        posicionarBotoesPausa(largura, altura);
+    }
+
+    private void posicionarBotoesPausa(float largura, float altura) {
+        float largCaixa = Math.min(300f, largura - 40f);
+        float altBtn = 44f;
+        float gap = 12f;
+        float largBtn = Math.max(120f, largCaixa - 32f);
+        float xBtn = (largura - largBtn) / 2f;
+        float centroY = altura / 2f;
+
+        painelPausa.limpar();
+        painelPausa.adicionar(AcaoPausa.RETOMAR, "RETOMAR PARTIDA", xBtn, centroY - 12f, largBtn, altBtn, PainelToque.COR_DESTAQUE);
+        painelPausa.adicionar(AcaoPausa.ABANDONAR, "ABANDONAR MISSAO", xBtn, centroY - 12f - altBtn - gap, largBtn, altBtn, PainelToque.COR_PERIGO);
+    }
+
+    private void desenharSobreposicaoPausa() {
+        float largCaixa = Math.min(320f, larguraTela - 24f);
+        float altCaixa = 190f;
+        float caixaX = (larguraTela - largCaixa) / 2f;
+        float caixaY = (alturaTela - altCaixa) / 2f - 10f;
+
+        shapeRenderer.begin(ShapeType.Filled);
+        shapeRenderer.setColor(0.06f, 0.08f, 0.16f, 0.94f);
+        shapeRenderer.rect(caixaX, caixaY, largCaixa, altCaixa);
+        shapeRenderer.end();
+
+        shapeRenderer.begin(ShapeType.Line);
+        shapeRenderer.setColor(0.55f, 0.85f, 1.0f, 1.0f);
+        shapeRenderer.rect(caixaX, caixaY, largCaixa, altCaixa);
+        shapeRenderer.end();
+
+        spriteBatch.begin();
+        font.setColor(1.0f, 0.92f, 0.40f, 1.0f);
+        font.draw(spriteBatch, "PARTIDA PAUSADA", caixaX, caixaY + altCaixa - 18f, largCaixa, Align.center, false);
+        font.setColor(Color.WHITE);
+        spriteBatch.end();
+
+        painelPausa.desenhar(shapeRenderer, spriteBatch, font);
     }
 
     private void posicionarBotoesEmAreaControles(Rectangle areaControles) {
@@ -563,10 +694,15 @@ public class TelaPartida implements Screen {
 
     @Override
     public void pause() {
+        pausar();
     }
 
     @Override
     public void resume() {
+        if (Gdx.input != null) {
+            Gdx.input.setCatchKey(Input.Keys.BACK, true);
+            Gdx.input.setInputProcessor(entradaCombinada);
+        }
     }
 
     @Override

@@ -100,7 +100,7 @@ public class TelaFimPartida implements Screen {
                 executarAcaoFim(AcaoFim.JOGAR_NOVAMENTE);
                 yield true;
             }
-            case Keys.ESCAPE -> {
+            case Keys.ESCAPE, Keys.BACK -> {
                 executarAcaoFim(AcaoFim.VOLTAR_INICIO);
                 yield true;
             }
@@ -196,6 +196,7 @@ public class TelaFimPartida implements Screen {
             }
         }
         if (Gdx.input != null) {
+            Gdx.input.setCatchKey(Keys.BACK, true);
             Gdx.input.setInputProcessor(entradaCombinada);
         }
     }

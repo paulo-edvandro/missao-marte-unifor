@@ -150,9 +150,13 @@ public final class TelaConta extends ScreenAdapter {
         return modo;
     }
 
+    public boolean processarTecla(int tecla) {
+        return pressionar(tecla);
+    }
+
     private boolean formulario() { return modo.equals("LOGIN") || modo.equals("CADASTRO"); }
     private boolean pressionar(int tecla) {
-        if (tecla == Input.Keys.ESCAPE) { senha = ""; jogo.abrirTelaInicio(); return true; }
+        if (tecla == Input.Keys.ESCAPE || tecla == Input.Keys.BACK) { senha = ""; jogo.abrirTelaInicio(); return true; }
         if (conta.ocupado()) return true;
         if (formulario()) {
             if (tecla == Input.Keys.TAB) campoSenha = !campoSenha;
@@ -189,6 +193,7 @@ public final class TelaConta extends ScreenAdapter {
             if (fonte == null) fonte = new BitmapFont();
         }
         if (Gdx.input != null) {
+            Gdx.input.setCatchKey(Input.Keys.BACK, true);
             Gdx.input.setInputProcessor(entradaCombinada);
         }
     }

@@ -107,6 +107,35 @@ jobs:
             base64 -w0 mm12-screenshots/after-ranking.png
             echo
             echo MM12_AFTER_RANKING_END
+            adb shell input tap 880 82
+            sleep 1
+            adb shell input tap 540 955
+            adb shell input keyevent 123
+            adb shell 'for i in $(seq 1 25); do input keyevent 67; done'
+            adb shell input text 'http://10.0.2.2:8081'
+            adb shell input keyevent 4
+            sleep 1
+            adb exec-out screencap -p > mm12-screenshots/changed-server-dialog.png
+            echo MM12_CHANGED_SERVER_DIALOG_BEGIN
+            base64 -w0 mm12-screenshots/changed-server-dialog.png
+            echo
+            echo MM12_CHANGED_SERVER_DIALOG_END
+            adb shell input tap 463 1018
+            sleep 2
+            adb shell run-as missaomarte.android cat shared_prefs/missao-marte-servidor.xml | grep -F 'http://10.0.2.2:8081'
+            adb shell am force-stop missaomarte.android
+            adb shell am start -n missaomarte.android/.AndroidLauncher
+            sleep 5
+            adb shell input tap 673 1848
+            sleep 2
+            adb shell input tap 880 82
+            sleep 2
+            adb exec-out screencap -p > mm12-screenshots/persisted-server-dialog.png
+            echo MM12_PERSISTED_SERVER_DIALOG_BEGIN
+            base64 -w0 mm12-screenshots/persisted-server-dialog.png
+            echo
+            echo MM12_PERSISTED_SERVER_DIALOG_END
+            adb shell input keyevent 4
             adb shell wm size reset
             adb emu rotate
             sleep 5

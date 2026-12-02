@@ -4,7 +4,9 @@ import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
+import java.nio.file.Path;
 import java.util.Random;
+import java.util.function.Consumer;
 import missaomarte.aplicacao.FabricaMissao;
 import missaomarte.aplicacao.Relogio;
 import missaomarte.aplicacao.SessaoPartida;
@@ -21,12 +23,50 @@ public class MissaoMarteGame extends Game {
     private Dificuldade dificuldadeAtual = Dificuldade.MEDIO;
     private SessaoPartida sessaoAtual;
     private missaomarte.aplicacao.online.ContaOnline conta;
+    private static final String PREFERENCIAS = "missao-marte-servidor";
+    private static final String CHAVE_API = "endereco-api";
+
+    protected String enderecoPadraoApi() {
+        return System.getenv().getOrDefault("MISSAOMARTE_API_URL", "http://127.0.0.1:8080");
+    }
+
+    protected Path caminhoRanking() {
+        return Path.of("ranking-local.txt");
+    }
+
+    public String enderecoApi() {
+        String padrao = enderecoPadraoApi();
+        return Gdx.app == null ? padrao : Gdx.app.getPreferences(PREFERENCIAS).getString(CHAVE_API, padrao);
+    }
+
+    public void configurarServidor(Consumer<String> avisar) {
+        if (Gdx.input == null || Gdx.app == null) return;
+        Gdx.input.getTextInput(new Input.TextInputListener() {
+            @Override public void input(String texto) {
+                Gdx.app.postRunnable(() -> {
+                    try {
+                        String novo = ConfiguracaoServidor.validar(texto);
+                        if (!novo.equals(enderecoApi())) {
+                            Gdx.app.getPreferences(PREFERENCIAS).putString(CHAVE_API, novo).flush();
+                            if (conta != null) conta.sair();
+                            conta = null;
+                        }
+                        abrirConta();
+                    } catch (IllegalArgumentException e) {
+                        avisar.accept(e.getMessage());
+                    }
+                });
+            }
+            @Override public void canceled() { }
+        }, "Endereco do servidor", enderecoApi(), "http://IP:8080");
+    }
+
     public missaomarte.aplicacao.online.ContaOnline getConta() {
         if (conta == null) {
-            String base = System.getenv().getOrDefault("MISSAOMARTE_API_URL", "http://127.0.0.1:8080");
+            String base = enderecoApi();
             var api = new missaomarte.infra.online.ApiHttp(base, new missaomarte.infra.online.TransporteGdx());
             conta = new missaomarte.aplicacao.online.ContaOnline(api, tarefa -> Gdx.app.postRunnable(tarefa),
-                    new missaomarte.ranking.RankingArquivo(java.nio.file.Path.of("ranking-local.txt")));
+                    new missaomarte.ranking.RankingArquivo(caminhoRanking()));
         }
         return conta;
     }

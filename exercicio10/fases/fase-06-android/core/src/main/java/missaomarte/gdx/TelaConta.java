@@ -26,6 +26,7 @@ public final class TelaConta extends ScreenAdapter {
         LOCAL,
         SAIR,
         ATUALIZAR,
+        SERVIDOR,
         VOLTAR_MENU,
         PAGINA_ANTERIOR,
         PROXIMA_PAGINA,
@@ -89,6 +90,7 @@ public final class TelaConta extends ScreenAdapter {
     private String nome = "", senha = "";
     private boolean campoSenha, ignorarDigitacao, tecladoVirtualVisivel;
     private String modo = "MENU";
+    private String avisoConfiguracao = "";
     private int indiceTopoLista;
     private List<String> ultimasLinhasObservadas = List.of();
     private boolean arrastandoLista;
@@ -181,15 +183,16 @@ public final class TelaConta extends ScreenAdapter {
         painelToque.limpar();
         AcaoConta[] acoes = {
                 AcaoConta.ENTRAR, AcaoConta.CADASTRAR, AcaoConta.HISTORICO, AcaoConta.RANKING,
-                AcaoConta.LOCAL, AcaoConta.SAIR, AcaoConta.ATUALIZAR, AcaoConta.VOLTAR_MENU
+                AcaoConta.LOCAL, AcaoConta.SAIR, AcaoConta.ATUALIZAR, AcaoConta.SERVIDOR,
+                AcaoConta.VOLTAR_MENU
         };
         String[] rotulos = {
                 "Entrar", "Cadastrar", "Historico", "Ranking",
-                "Local", "Sair", "Atualizar", "Voltar"
+                "Local", "Sair", "Atualizar", "Servidor", "Voltar"
         };
 
         if (larguraUtil >= 680f) {
-            float largBtn = (larguraUtil - gap * 7f) / 8f;
+            float largBtn = (larguraUtil - gap * (acoes.length - 1)) / acoes.length;
             float yLinha = topoBotoes - altBtn;
             for (int i = 0; i < acoes.length; i++) {
                 var cor = acoes[i] == AcaoConta.SAIR ? PainelToque.COR_PERIGO
@@ -198,18 +201,14 @@ public final class TelaConta extends ScreenAdapter {
             }
             this.baseConteudoY = yLinha - 14f;
         } else {
-            float largBtn = (larguraUtil - gap * 3f) / 4f;
-            float yLinha1 = topoBotoes - altBtn;
-            float yLinha2 = yLinha1 - altBtn - gap;
-            for (int i = 0; i < 4; i++) {
-                painelToque.adicionar(acoes[i], rotulos[i], margem + i * (largBtn + gap), yLinha1, largBtn, altBtn);
-            }
-            for (int i = 4; i < 8; i++) {
+            float largBtn = (larguraUtil - gap * 2f) / 3f;
+            for (int i = 0; i < acoes.length; i++) {
                 var cor = acoes[i] == AcaoConta.SAIR ? PainelToque.COR_PERIGO
                         : (acoes[i] == AcaoConta.VOLTAR_MENU ? PainelToque.COR_DESTAQUE : PainelToque.COR_PADRAO);
-                painelToque.adicionar(acoes[i], rotulos[i], margem + (i - 4) * (largBtn + gap), yLinha2, largBtn, altBtn, cor);
+                float yLinha = topoBotoes - altBtn - (i / 3) * (altBtn + gap);
+                painelToque.adicionar(acoes[i], rotulos[i], margem + (i % 3) * (largBtn + gap), yLinha, largBtn, altBtn, cor);
             }
-            this.baseConteudoY = yLinha2 - 14f;
+            this.baseConteudoY = topoBotoes - 3f * altBtn - 2f * gap - 14f;
         }
 
         if (formulario()) {
@@ -271,6 +270,7 @@ public final class TelaConta extends ScreenAdapter {
         if (conta.ocupado()) {
             return;
         }
+        avisoConfiguracao = "";
         switch (acao) {
             case ENTRAR -> abrirFormulario("LOGIN", false);
             case CADASTRAR -> abrirFormulario("CADASTRO", false);
@@ -300,6 +300,7 @@ public final class TelaConta extends ScreenAdapter {
             case RANKING -> abrirRanking();
             case LOCAL -> abrirLocal();
             case SAIR -> sairDaConta();
+            case SERVIDOR -> jogo.configurarServidor(mensagem -> avisoConfiguracao = mensagem);
             case ATUALIZAR -> {
                 if (formulario()) {
                     encerrarFormulario();
@@ -786,7 +787,8 @@ public final class TelaConta extends ScreenAdapter {
             fonte.draw(batch, modo + " | Toque nos campos ou use TAB / ENTER / F1", margem, y, larguraTexto, Align.left, true);
         } else {
             LayoutListaConta layoutLista = calcularLayoutLista();
-            fonte.draw(batch, conta.mensagem(), margem, layoutLista.mensagemTopoY(), larguraTexto, Align.left, true);
+            fonte.draw(batch, avisoConfiguracao.isEmpty() ? conta.mensagem() : avisoConfiguracao,
+                    margem, layoutLista.mensagemTopoY(), larguraTexto, Align.left, true);
             for (ItemListaVisivel item : layoutLista.itens()) {
                 fonte.draw(batch, item.texto(), margem, item.topoY(), larguraTexto, Align.left, true);
             }

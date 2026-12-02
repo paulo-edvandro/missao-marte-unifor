@@ -146,14 +146,15 @@ class LayoutResponsivoTest {
 
         TelaConta telaConta = new TelaConta(jogo);
         telaConta.resize(largura, altura);
-        assertEquals(12, telaConta.getPainelToque().getBotoes().size());
+        assertEquals(13, telaConta.getPainelToque().getBotoes().size());
+        assertTrue(telaConta.getPainelToque().buscarBotao(AcaoConta.SERVIDOR).isPresent());
         assertTrue(telaConta.getPainelToque().buscarBotao(AcaoConta.ROLAR_CIMA).isPresent());
         assertTrue(telaConta.getPainelToque().buscarBotao(AcaoConta.ROLAR_BAIXO).isPresent());
         assertBotoesSemCortesOuSobreposicao(telaConta.getPainelToque(), largura, altura, "TelaConta (MENU)");
 
         telaConta.executarAcao(AcaoConta.ENTRAR);
         telaConta.resize(largura, altura);
-        assertEquals(16, telaConta.getPainelToque().getBotoes().size());
+        assertEquals(17, telaConta.getPainelToque().getBotoes().size());
         assertTrue(telaConta.getPainelToque().buscarBotao(AcaoConta.CAMPO_NOME).isPresent());
         assertTrue(telaConta.getPainelToque().buscarBotao(AcaoConta.CAMPO_SENHA).isPresent());
         assertTrue(telaConta.getPainelToque().buscarBotao(AcaoConta.CONFIRMAR_FORMULARIO).isPresent());
@@ -162,7 +163,7 @@ class LayoutResponsivoTest {
 
         telaConta.executarAcao(AcaoConta.CADASTRAR);
         telaConta.resize(largura, altura);
-        assertEquals(16, telaConta.getPainelToque().getBotoes().size());
+        assertEquals(17, telaConta.getPainelToque().getBotoes().size());
         assertBotoesSemCortesOuSobreposicao(telaConta.getPainelToque(), largura, altura, "TelaConta (CADASTRO)");
 
         jogo.dispose();

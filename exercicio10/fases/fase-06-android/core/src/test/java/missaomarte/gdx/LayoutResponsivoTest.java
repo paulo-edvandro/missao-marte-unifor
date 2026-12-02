@@ -10,6 +10,7 @@ import missaomarte.dominio.Missao;
 import missaomarte.dominio.Nave;
 import missaomarte.dominio.Passageiro;
 import missaomarte.gdx.PainelToque.BotaoToque;
+import missaomarte.gdx.TelaConta.AcaoConta;
 import missaomarte.gdx.TelaPartida.LayoutPartida;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -133,7 +134,17 @@ class LayoutResponsivoTest {
 
         TelaConta telaConta = new TelaConta(jogo);
         telaConta.resize(largura, altura);
+        assertEquals(10, telaConta.getPainelToque().getBotoes().size());
         assertBotoesSemCortesOuSobreposicao(telaConta.getPainelToque(), largura, altura, "TelaConta");
+
+        telaConta.executarAcao(AcaoConta.ENTRAR);
+        telaConta.resize(largura, altura);
+        assertEquals(14, telaConta.getPainelToque().getBotoes().size());
+        assertTrue(telaConta.getPainelToque().buscarBotao(AcaoConta.CAMPO_NOME).isPresent());
+        assertTrue(telaConta.getPainelToque().buscarBotao(AcaoConta.CAMPO_SENHA).isPresent());
+        assertTrue(telaConta.getPainelToque().buscarBotao(AcaoConta.CONFIRMAR_FORMULARIO).isPresent());
+        assertTrue(telaConta.getPainelToque().buscarBotao(AcaoConta.CANCELAR_FORMULARIO).isPresent());
+        assertBotoesSemCortesOuSobreposicao(telaConta.getPainelToque(), largura, altura, "TelaConta (LOGIN)");
 
         jogo.dispose();
     }

@@ -1,15 +1,20 @@
 package missaomarte.gdx;
 
 import com.badlogic.gdx.Input.Keys;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;
 import missaomarte.aplicacao.Acao;
 import missaomarte.aplicacao.Aviso;
 import missaomarte.aplicacao.FabricaMissao;
 import missaomarte.aplicacao.SessaoPartida;
 import missaomarte.aplicacao.Situacao;
+import missaomarte.aplicacao.online.ContaOnline;
 import missaomarte.dominio.Dificuldade;
 import missaomarte.dominio.Missao;
 import missaomarte.dominio.Nave;
@@ -19,6 +24,10 @@ import missaomarte.gdx.PainelToque.BotaoToque;
 import missaomarte.gdx.TelaConta.AcaoConta;
 import missaomarte.gdx.TelaFimPartida.AcaoFim;
 import missaomarte.gdx.TelaInicio.AcaoMenu;
+import missaomarte.infra.online.ApiHttp;
+import missaomarte.infra.online.TransporteHttp;
+import missaomarte.ranking.RegistroRanking;
+import missaomarte.ranking.RepositorioRanking;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -142,6 +151,251 @@ class ControleToqueTest {
         assertTrue(tocarBotao(fimAbandono.getPainelToque(), fimAbandono.getControleToque(), AcaoFim.VOLTAR_INICIO, 600f));
         assertInstanceOf(TelaInicio.class, jogo.getScreen());
 
+        jogo.dispose();
+    }
+
+    private static void digitarTexto(TelaConta tela, String texto) {
+        for (int i = 0; i < texto.length(); i++) {
+            assertTrue(tela.getEntradaCombinada().keyTyped(texto.charAt(i)),
+                    "Caractere deveria ser aceito no formulario: " + texto.charAt(i));
+        }
+    }
+
+    private static MissaoMarteGame criarJogoComConta(ContaOnline contaOnline) {
+        return new MissaoMarteGame(new AudioSilencioso()) {
+            @Override
+            public ContaOnline getConta() {
+                return contaOnline;
+            }
+        };
+    }
+
+    private static RepositorioRanking criarRepositorioEmMemoria(List<RegistroRanking> iniciais) {
+        List<RegistroRanking> registros = new ArrayList<>(iniciais);
+        return new RepositorioRanking() {
+            @Override
+            public void salvar(RegistroRanking registro) {
+                registros.add(registro);
+            }
+
+            @Override
+            public List<RegistroRanking> melhores(int limite) {
+                return registros.stream().limit(limite).toList();
+            }
+
+            @Override
+            public void limpar() {
+                registros.clear();
+            }
+        };
+    }
+
+    @Test
+    void telaContaAbreLoginECadastroPorToqueComTecladoVirtualEAceitaPrimeiroCaractere() {
+        Clock relogioFixo = Clock.fixed(Instant.parse("2026-12-02T00:00:00Z"), ZoneOffset.UTC);
+        TransporteHttp transporte = (metodo, url, cabecalhos, corpo) ->
+                CompletableFuture.completedFuture(new TransporteHttp.Resposta(200, "{}"));
+        ContaOnline contaOnline = new ContaOnline(
+                new ApiHttp("http://127.0.0.1:8080", transporte, relogioFixo),
+                Runnable::run,
+                criarRepositorioEmMemoria(List.of()));
+
+        MissaoMarteGame jogo = criarJogoComConta(contaOnline);
+        TelaConta tela = new TelaConta(jogo);
+        assertFalse(tela.isTecladoVirtualVisivel());
+        assertTrue(tela.getPainelToque().buscarBotao(AcaoConta.CAMPO_NOME).isEmpty());
+
+        // Abrir LOGIN por toque: teclado virtual abre e o primeiro keyTyped (sem keyUp previo) eh aceito
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ENTRAR, 700f));
+        assertEquals("LOGIN", tela.getModo());
+        assertTrue(tela.isTecladoVirtualVisivel());
+        assertTrue(tela.getEntradaCombinada().keyTyped('p'));
+        assertTrue(tela.getPainelToque().buscarBotao(AcaoConta.CAMPO_NOME).orElseThrow().getRotulo().endsWith("p"));
+
+        // Abrir CADASTRO por toque em nova instancia: primeiro caractere tambem eh aceito sem keyUp
+        TelaConta telaCadastro = new TelaConta(jogo);
+        assertTrue(tocarBotao(telaCadastro.getPainelToque(), telaCadastro.getControleToque(), AcaoConta.CADASTRAR, 700f));
+        assertEquals("CADASTRO", telaCadastro.getModo());
+        assertTrue(telaCadastro.isTecladoVirtualVisivel());
+        assertTrue(telaCadastro.getEntradaCombinada().keyTyped('m'));
+        assertTrue(telaCadastro.getPainelToque().buscarBotao(AcaoConta.CAMPO_NOME).orElseThrow().getRotulo().endsWith("m"));
+
+        // Garante preservacao do teclado fisico: abrir por L ignora apenas o 'l' inicial ate keyUp
+        TelaConta telaTeclado = new TelaConta(jogo);
+        assertTrue(telaTeclado.getEntradaCombinada().keyDown(Keys.L));
+        assertEquals("LOGIN", telaTeclado.getModo());
+        assertFalse(telaTeclado.getEntradaCombinada().keyTyped('l'));
+        telaTeclado.getEntradaCombinada().keyUp(Keys.L);
+        // Digitar teclas de atalho ('l', 'c', 'h', 'r', 's') dentro do formulario escreve no campo sem sair
+        assertTrue(telaTeclado.getEntradaCombinada().keyDown(Keys.H));
+        assertTrue(telaTeclado.getEntradaCombinada().keyTyped('h'));
+        assertEquals("LOGIN", telaTeclado.getModo());
+        assertTrue(telaTeclado.getPainelToque().buscarBotao(AcaoConta.CAMPO_NOME).orElseThrow().getRotulo().endsWith("h"));
+
+        tela.dispose();
+        telaCadastro.dispose();
+        telaTeclado.dispose();
+        jogo.dispose();
+    }
+
+    @Test
+    void telaContaCompletaCadastroELoginOnlineCemPorCentoPorToqueSemTabNemEnter() {
+        Clock relogioFixo = Clock.fixed(Instant.parse("2026-12-02T00:00:00Z"), ZoneOffset.UTC);
+        List<String> requisicoes = new ArrayList<>();
+        TransporteHttp transporteStub = (metodo, url, cabecalhos, corpo) -> {
+            requisicoes.add(metodo + " " + url + " " + corpo);
+            if (url.endsWith("/api/usuarios")) {
+                return CompletableFuture.completedFuture(
+                        new TransporteHttp.Resposta(201, "{\"id\":1,\"nome\":\"piloto1\"}"));
+            }
+            if (url.endsWith("/api/auth/login")) {
+                return CompletableFuture.completedFuture(new TransporteHttp.Resposta(
+                        200,
+                        "{\"tipo\":\"Bearer\",\"token\":\"token-toque-123\",\"expiraEm\":\"2026-12-02T02:00:00Z\"}"));
+            }
+            return CompletableFuture.completedFuture(new TransporteHttp.Resposta(404, "{}"));
+        };
+
+        ContaOnline contaOnline = new ContaOnline(
+                new ApiHttp("http://127.0.0.1:8080", transporteStub, relogioFixo),
+                Runnable::run,
+                criarRepositorioEmMemoria(List.of()));
+
+        MissaoMarteGame jogo = criarJogoComConta(contaOnline);
+        TelaConta tela = new TelaConta(jogo);
+        tela.resize(360, 800);
+
+        // 1. Fluxo CADASTRO 100% por toque (sem TAB nem ENTER)
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.CADASTRAR, 800f));
+        assertEquals("CADASTRO", tela.getModo());
+        assertTrue(tela.isTecladoVirtualVisivel());
+
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.CAMPO_NOME, 800f));
+        assertFalse(tela.isCampoSenhaFocado());
+        assertEquals(PainelToque.COR_DESTAQUE,
+                tela.getPainelToque().buscarBotao(AcaoConta.CAMPO_NOME).orElseThrow().getCorFundo());
+        digitarTexto(tela, "piloto1");
+
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.CAMPO_SENHA, 800f));
+        assertTrue(tela.isCampoSenhaFocado());
+        assertEquals(PainelToque.COR_DESTAQUE,
+                tela.getPainelToque().buscarBotao(AcaoConta.CAMPO_SENHA).orElseThrow().getCorFundo());
+        digitarTexto(tela, "segredo123");
+
+        String rotuloSenha = tela.getPainelToque().buscarBotao(AcaoConta.CAMPO_SENHA).orElseThrow().getRotulo();
+        assertTrue(rotuloSenha.contains("**********"));
+        assertFalse(rotuloSenha.contains("segredo123"));
+
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.CONFIRMAR_FORMULARIO, 800f));
+        assertEquals(1, requisicoes.size());
+        assertTrue(requisicoes.get(0).contains("POST http://127.0.0.1:8080/api/usuarios"));
+        assertTrue(requisicoes.get(0).contains("piloto1"));
+        assertTrue(requisicoes.get(0).contains("segredo123"));
+        assertTrue(contaOnline.mensagem().contains("Cadastro realizado"));
+
+        // 2. Alterna para LOGIN por toque, informa senha no campo tocavel e envia por CONFIRMAR_FORMULARIO
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ENTRAR, 800f));
+        assertEquals("LOGIN", tela.getModo());
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.CAMPO_SENHA, 800f));
+        digitarTexto(tela, "segredo123");
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.CONFIRMAR_FORMULARIO, 800f));
+
+        assertEquals(2, requisicoes.size());
+        assertTrue(requisicoes.get(1).contains("POST http://127.0.0.1:8080/api/auth/login"));
+        assertEquals("piloto1", contaOnline.nome());
+        assertEquals("Conectado como piloto1", contaOnline.mensagem());
+
+        tela.dispose();
+        jogo.dispose();
+    }
+
+    @Test
+    void telaContaCancelarFormularioECicloDeVidaFechamTecladoVirtual() {
+        Clock relogioFixo = Clock.fixed(Instant.parse("2026-12-02T00:00:00Z"), ZoneOffset.UTC);
+        TransporteHttp transporte = (metodo, url, cabecalhos, corpo) ->
+                CompletableFuture.completedFuture(new TransporteHttp.Resposta(200, "{}"));
+        ContaOnline contaOnline = new ContaOnline(
+                new ApiHttp("http://127.0.0.1:8080", transporte, relogioFixo),
+                Runnable::run,
+                criarRepositorioEmMemoria(List.of()));
+
+        MissaoMarteGame jogo = criarJogoComConta(contaOnline);
+        TelaConta tela = new TelaConta(jogo);
+        tela.resize(800, 360);
+
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ENTRAR, 360f));
+        assertEquals("LOGIN", tela.getModo());
+        assertTrue(tela.isTecladoVirtualVisivel());
+        assertTrue(tela.getPainelToque().buscarBotao(AcaoConta.CANCELAR_FORMULARIO).isPresent());
+
+        // Cancelar por toque fecha teclado, volta para MENU e remove controles do formulario
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.CANCELAR_FORMULARIO, 360f));
+        assertEquals("MENU", tela.getModo());
+        assertFalse(tela.isTecladoVirtualVisivel());
+        assertTrue(tela.getPainelToque().buscarBotao(AcaoConta.CAMPO_NOME).isEmpty());
+        assertTrue(tela.getPainelToque().buscarBotao(AcaoConta.CAMPO_SENHA).isEmpty());
+        assertTrue(tela.getPainelToque().buscarBotao(AcaoConta.CONFIRMAR_FORMULARIO).isEmpty());
+        assertTrue(tela.getPainelToque().buscarBotao(AcaoConta.CANCELAR_FORMULARIO).isEmpty());
+
+        // Ciclo de vida: pause(), hide() e dispose() fecham teclado virtual
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ENTRAR, 360f));
+        assertTrue(tela.isTecladoVirtualVisivel());
+        tela.pause();
+        assertFalse(tela.isTecladoVirtualVisivel());
+
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.CAMPO_NOME, 360f));
+        assertTrue(tela.isTecladoVirtualVisivel());
+        tela.hide();
+        assertFalse(tela.isTecladoVirtualVisivel());
+
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.CAMPO_SENHA, 360f));
+        assertTrue(tela.isTecladoVirtualVisivel());
+        tela.dispose();
+        assertFalse(tela.isTecladoVirtualVisivel());
+
+        jogo.dispose();
+    }
+
+    @Test
+    void telaContaComFormularioAbertoPermiteAlternarParaCadastroESairParaAbaLocal() {
+        Clock relogioFixo = Clock.fixed(Instant.parse("2026-12-02T00:00:00Z"), ZoneOffset.UTC);
+        TransporteHttp transporte = (metodo, url, cabecalhos, corpo) ->
+                CompletableFuture.completedFuture(new TransporteHttp.Resposta(200, "{}"));
+        ContaOnline contaOnline = new ContaOnline(
+                new ApiHttp("http://127.0.0.1:8080", transporte, relogioFixo),
+                Runnable::run,
+                criarRepositorioEmMemoria(List.of(new RegistroRanking("Comandante Ana", 120))));
+
+        MissaoMarteGame jogo = criarJogoComConta(contaOnline);
+        TelaConta tela = new TelaConta(jogo);
+        tela.resize(800, 600);
+
+        // Abre LOGIN por toque
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ENTRAR, 600f));
+        assertEquals("LOGIN", tela.getModo());
+        assertTrue(tela.isTecladoVirtualVisivel());
+
+        // Tocar em CADASTRAR com LOGIN aberto alterna diretamente para CADASTRO
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.CADASTRAR, 600f));
+        assertEquals("CADASTRO", tela.getModo());
+        assertTrue(tela.isTecladoVirtualVisivel());
+
+        // Tocar em LOCAL com formulario aberto sai do formulario, fecha teclado e carrega ranking local
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.LOCAL, 600f));
+        assertEquals("LOCAL", tela.getModo());
+        assertFalse(tela.isTecladoVirtualVisivel());
+        assertTrue(tela.getPainelToque().buscarBotao(AcaoConta.CAMPO_NOME).isEmpty());
+        assertEquals("Ranking local - Top 10", contaOnline.mensagem());
+        assertEquals(List.of("Comandante Ana | 120 pts"), contaOnline.linhas());
+
+        // Tocar em ATUALIZAR com LOGIN aberto encerra formulario e fecha teclado
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ENTRAR, 600f));
+        assertTrue(tela.isTecladoVirtualVisivel());
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ATUALIZAR, 600f));
+        assertEquals("MENU", tela.getModo());
+        assertFalse(tela.isTecladoVirtualVisivel());
+
+        tela.dispose();
         jogo.dispose();
     }
 }

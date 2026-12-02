@@ -48,3 +48,35 @@ jobs:
             adb shell settings put system user_rotation 1
             sleep 5
             test -n "$(adb shell pidof missaomarte.android)"
+            adb shell wm size 1080x1920
+            adb shell settings put system user_rotation 0
+            adb shell am force-stop missaomarte.android
+            adb shell am start -n missaomarte.android/.AndroidLauncher
+            sleep 5
+            mkdir -p mm12-screenshots
+            adb exec-out screencap -p > mm12-screenshots/menu-portrait.png
+            echo MM12_MENU_PORTRAIT_BEGIN
+            base64 -w0 mm12-screenshots/menu-portrait.png
+            echo
+            echo MM12_MENU_PORTRAIT_END
+            adb shell input tap 673 1848
+            sleep 3
+            adb exec-out screencap -p > mm12-screenshots/after-account-tap.png
+            echo MM12_AFTER_ACCOUNT_TAP_BEGIN
+            base64 -w0 mm12-screenshots/after-account-tap.png
+            echo
+            echo MM12_AFTER_ACCOUNT_TAP_END
+            adb shell settings put system user_rotation 1
+            sleep 3
+            adb exec-out screencap -p > mm12-screenshots/after-rotation.png
+            echo MM12_AFTER_ROTATION_BEGIN
+            base64 -w0 mm12-screenshots/after-rotation.png
+            echo
+            echo MM12_AFTER_ROTATION_END
+      - name: Upload emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mm12-emulator-screenshots
+          path: mm12-screenshots/*.png
+          if-no-files-found: warn

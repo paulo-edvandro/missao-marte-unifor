@@ -15,6 +15,7 @@ import missaomarte.aplicacao.FabricaMissao;
 import missaomarte.aplicacao.SessaoPartida;
 import missaomarte.aplicacao.Situacao;
 import missaomarte.aplicacao.online.ContaOnline;
+import missaomarte.aplicacao.online.ServicoOnline;
 import missaomarte.dominio.Dificuldade;
 import missaomarte.dominio.Missao;
 import missaomarte.dominio.Nave;
@@ -394,6 +395,109 @@ class ControleToqueTest {
         assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ATUALIZAR, 600f));
         assertEquals("MENU", tela.getModo());
         assertFalse(tela.isTecladoVirtualVisivel());
+
+        tela.dispose();
+        jogo.dispose();
+    }
+
+    @Test
+    void telaContaRolaJanelaVisivelPorToqueArrasteMouseTecladoEResetaAoTrocarPaginaOuAba() {
+        List<String> pagina0 = new ArrayList<>();
+        List<String> pagina1 = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            pagina0.add("2026-12-01T23:45:0" + i + "Z | DIFICIL VITORIA | " + (1000 - i * 10) + " pts | 42 s");
+            pagina1.add("2026-11-30T20:10:0" + i + "Z | MEDIO DERROTA | " + (500 - i * 10) + " pts | 35 s");
+        }
+        ServicoOnline api = new ServicoOnline() {
+            @Override
+            public CompletableFuture<Void> cadastrar(String nome, String senha) {
+                return CompletableFuture.completedFuture(null);
+            }
+
+            @Override
+            public CompletableFuture<Sessao> entrar(String nome, String senha) {
+                return CompletableFuture.completedFuture(new Sessao(nome, "tok", Instant.MAX));
+            }
+
+            @Override
+            public CompletableFuture<Void> enviar(Sessao sessao, Resultado resultado) {
+                return CompletableFuture.completedFuture(null);
+            }
+
+            @Override
+            public CompletableFuture<Historico> historico(Sessao sessao, int pagina) {
+                return CompletableFuture.completedFuture(new Historico(pagina == 0 ? pagina0 : pagina1, pagina, 2));
+            }
+
+            @Override
+            public CompletableFuture<List<String>> ranking(Sessao sessao) {
+                return CompletableFuture.completedFuture(pagina0);
+            }
+        };
+        List<RegistroRanking> locais = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            locais.add(new RegistroRanking("Piloto " + (i + 1), 900 - i * 20));
+        }
+        ContaOnline contaOnline = new ContaOnline(api, Runnable::run, criarRepositorioEmMemoria(locais));
+        contaOnline.entrar("piloto1", "segredo123");
+
+        MissaoMarteGame jogo = criarJogoComConta(contaOnline);
+        TelaConta tela = new TelaConta(jogo);
+        tela.resize(800, 360);
+
+        // Abre historico pagina 0
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.HISTORICO, 360f));
+        assertEquals(0, tela.getIndiceTopoLista());
+        assertEquals(0, tela.getLayoutListaAtual().itens().get(0).indice());
+
+        // Tocar ROLAR_BAIXO desloca janela para baixo e ROLAR_CIMA volta
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ROLAR_BAIXO, 360f));
+        assertEquals(1, tela.getIndiceTopoLista());
+        assertEquals(1, tela.getLayoutListaAtual().itens().get(0).indice());
+
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ROLAR_CIMA, 360f));
+        assertEquals(0, tela.getIndiceTopoLista());
+        assertEquals(0, tela.getLayoutListaAtual().itens().get(0).indice());
+
+        // Arraste vertical para cima na area da lista rola para baixo
+        int centroListaY = Math.round(360f - (tela.getLayoutListaAtual().topoListaY() - 30f));
+        assertTrue(tela.getEntradaCombinada().touchDown(400, centroListaY, 0, 0));
+        assertTrue(tela.getEntradaCombinada().touchDragged(400, centroListaY - 30, 0));
+        assertTrue(tela.getEntradaCombinada().touchUp(400, centroListaY - 30, 0, 0));
+        assertEquals(1, tela.getIndiceTopoLista());
+
+        // Roda do mouse e setas UP/DOWN tambem rolam a lista
+        assertTrue(tela.getEntradaCombinada().scrolled(0f, 1f));
+        assertEquals(2, tela.getIndiceTopoLista());
+        assertTrue(tela.getEntradaCombinada().keyDown(Keys.UP));
+        assertEquals(1, tela.getIndiceTopoLista());
+        assertTrue(tela.getEntradaCombinada().keyDown(Keys.DOWN));
+        assertEquals(2, tela.getIndiceTopoLista());
+
+        // Trocar pagina via PROXIMA_PAGINA reseta rolagem para o topo
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.PROXIMA_PAGINA, 360f));
+        assertEquals(1, contaOnline.pagina());
+        assertEquals(0, tela.getIndiceTopoLista());
+        assertEquals(0, tela.getLayoutListaAtual().itens().get(0).indice());
+
+        // Rolar na pagina 1 e voltar para pagina 0 tambem reseta rolagem
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ROLAR_BAIXO, 360f));
+        assertEquals(1, tela.getIndiceTopoLista());
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.PAGINA_ANTERIOR, 360f));
+        assertEquals(0, contaOnline.pagina());
+        assertEquals(0, tela.getIndiceTopoLista());
+
+        // Rolar e trocar de aba (LOCAL e depois ATUALIZAR) reseta rolagem
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ROLAR_BAIXO, 360f));
+        assertEquals(1, tela.getIndiceTopoLista());
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.LOCAL, 360f));
+        assertEquals("LOCAL", tela.getModo());
+        assertEquals(0, tela.getIndiceTopoLista());
+
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ROLAR_BAIXO, 360f));
+        assertEquals(1, tela.getIndiceTopoLista());
+        assertTrue(tocarBotao(tela.getPainelToque(), tela.getControleToque(), AcaoConta.ATUALIZAR, 360f));
+        assertEquals(0, tela.getIndiceTopoLista());
 
         tela.dispose();
         jogo.dispose();

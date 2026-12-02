@@ -28,6 +28,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Test core and build desktop and Android
         run: bash gradlew :core:test :desktop:build :android:assembleDebug --console=plain
+      - name: Build the real API server
+        run: (cd ../fase-05-servidor-ranking/servidor && bash gradlew bootJar --console=plain)
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -40,6 +42,10 @@ jobs:
           api-level: 35
           arch: x86_64
           script: |
+            mkdir -p "$RUNNER_TEMP/mm12-db"
+            nohup env MISSAOMARTE_ENDERECO=0.0.0.0 MISSAOMARTE_DADOS="$RUNNER_TEMP/mm12-db" java -jar exercicio10/fases/fase-05-servidor-ranking/servidor/build/libs/missao-marte-servidor.jar > "$RUNNER_TEMP/mm12-server.log" 2>&1 &
+            for attempt in $(seq 1 60); do if curl -fsS http://127.0.0.1:8080/api/saude >/dev/null 2>&1; then break; fi; sleep 1; done
+            curl -fsS http://127.0.0.1:8080/api/saude
             adb install -r exercicio10/fases/fase-06-android/android/build/outputs/apk/debug/android-debug.apk
             adb shell am start -n missaomarte.android/.AndroidLauncher
             sleep 10
@@ -71,6 +77,36 @@ jobs:
             echo
             echo MM12_SERVER_DIALOG_END
             adb shell input keyevent 4
+            adb shell input tap 196 82
+            sleep 2
+            adb exec-out screencap -p > mm12-screenshots/registration-form.png
+            echo MM12_REGISTRATION_FORM_BEGIN
+            base64 -w0 mm12-screenshots/registration-form.png
+            echo
+            echo MM12_REGISTRATION_FORM_END
+            adb shell input text mm12ci
+            adb shell input tap 200 282
+            adb shell input text Teste12345
+            adb shell input tap 150 338
+            sleep 5
+            adb exec-out screencap -p > mm12-screenshots/after-registration.png
+            echo MM12_AFTER_REGISTRATION_BEGIN
+            base64 -w0 mm12-screenshots/after-registration.png
+            echo
+            echo MM12_AFTER_REGISTRATION_END
+            test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"nome":"mm12ci","senha":"Teste12345"}' http://127.0.0.1:8080/api/auth/login)" = 200
+            adb shell input tap 82 82
+            adb shell input tap 200 282
+            adb shell input text Teste12345
+            adb shell input tap 150 338
+            sleep 5
+            adb shell input tap 424 82
+            sleep 3
+            adb exec-out screencap -p > mm12-screenshots/after-ranking.png
+            echo MM12_AFTER_RANKING_BEGIN
+            base64 -w0 mm12-screenshots/after-ranking.png
+            echo
+            echo MM12_AFTER_RANKING_END
             adb shell wm size reset
             adb emu rotate
             sleep 5

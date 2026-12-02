@@ -1,15 +1,10 @@
 package missaomarte.android;
 
 import android.os.Bundle;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.android.AndroidApplication;
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration;
-import java.io.File;
-import missaomarte.aplicacao.online.ContaOnline;
+import java.nio.file.Path;
 import missaomarte.gdx.MissaoMarteGame;
-import missaomarte.infra.online.ApiHttp;
-import missaomarte.infra.online.TransporteGdx;
-import missaomarte.ranking.RankingArquivo;
 
 public class AndroidLauncher extends AndroidApplication {
     private static final String API_URL_PADRAO_ANDROID = "http://10.0.2.2:8080";
@@ -22,32 +17,9 @@ public class AndroidLauncher extends AndroidApplication {
         config.useAccelerometer = false;
         config.useCompass = false;
 
-        String apiUrl = resolverUrlApi();
-        File arquivoRanking = new File(getFilesDir(), "ranking-local.txt");
-
         MissaoMarteGame jogo = new MissaoMarteGame() {
-            private ContaOnline contaAndroid;
-
-            @Override
-            public ContaOnline getConta() {
-                if (contaAndroid == null) {
-                    ApiHttp api = new ApiHttp(apiUrl, new TransporteGdx());
-                    contaAndroid = new ContaOnline(
-                            api,
-                            tarefa -> Gdx.app.postRunnable(tarefa),
-                            new RankingArquivo(arquivoRanking.toPath())
-                    );
-                }
-                return contaAndroid;
-            }
-
-            @Override
-            public void dispose() {
-                if (contaAndroid != null) {
-                    contaAndroid.sair();
-                }
-                super.dispose();
-            }
+            @Override protected String enderecoPadraoApi() { return resolverUrlApi(); }
+            @Override protected Path caminhoRanking() { return getFilesDir().toPath().resolve("ranking-local.txt"); }
         };
 
         initialize(jogo, config);

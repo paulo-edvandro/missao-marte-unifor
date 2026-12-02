@@ -116,8 +116,10 @@ Execute a partir da pasta `exercicio10/fases/fase-06-android/`:
 
 ## Configuração de Rede e Arquivos no Android
 
-- **URL base da API:** `AndroidLauncher` configura por padrão `http://10.0.2.2:8080` (endereço padrão do host local a partir do emulador Android), permitindo sobrescrita via extra de `Intent` (`MISSAOMARTE_API_URL`) ou variável de ambiente `MISSAOMARTE_API_URL`. O manifesto inclui permissão `android.permission.INTERNET` e `android:usesCleartextTraffic="true"` para desenvolvimento local via HTTP.
+- **URL base da API:** abra **Conta / Ranking → Servidor** e informe a URL base completa, por exemplo `http://10.0.2.2:8080` no emulador ou `http://IP-DO-PC:8080` no celular na mesma rede. A escolha é salva nas preferências locais do app e prevalece sobre o extra de `Intent` (`MISSAOMARTE_API_URL`) e a variável de ambiente. Trocar o endereço encerra a sessão online atual; entre novamente no novo servidor. O botão também funciona no desktop. Se nenhuma escolha foi salva, `AndroidLauncher` usa `http://10.0.2.2:8080` ou o extra/variável; no desktop, `MissaoMarteGame` usa `http://127.0.0.1:8080` ou a variável. A URL aceita `http://` ou `https://` com host e porta opcional, sem usuário, senha, caminho, consulta ou fragmento. O manifesto inclui permissão `android.permission.INTERNET` e `android:usesCleartextTraffic="true"` para desenvolvimento local via HTTP.
 - **Ranking local:** no Android, o arquivo `ranking-local.txt` é gravado no diretório privado gravável da aplicação (`getFilesDir()/ranking-local.txt`), evitando falhas de escrita na raiz do sistema de arquivos.
+
+O roteiro e os limites de validação da issue `[MM-12]` estão em [docs/validacao-mm12.md](docs/validacao-mm12.md). A configuração do servidor, porta, saúde e persistência está em [DEPLOY.md](../fase-05-servidor-ranking/servidor/DEPLOY.md).
 
 ---
 

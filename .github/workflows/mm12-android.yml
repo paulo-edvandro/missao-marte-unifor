@@ -120,7 +120,7 @@ jobs:
             base64 -w0 mm12-screenshots/changed-server-dialog.png
             echo
             echo MM12_CHANGED_SERVER_DIALOG_END
-            adb shell input tap 463 1018
+            adb shell input tap 415 1018
             sleep 2
             adb shell run-as missaomarte.android cat shared_prefs/missao-marte-servidor.xml | grep -F 'http://10.0.2.2:8081'
             adb shell am force-stop missaomarte.android

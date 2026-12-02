@@ -17,7 +17,7 @@ Padrão Android: `http://10.0.2.2:8080` para o emulador padrão. Em um aparelho 
 5. Com credenciais fictícias, cadastrar, entrar, concluir uma partida, abrir histórico e ranking. Confirmar que o resultado aparece uma vez e que o app continua jogável ao desligar a API. Trocar de servidor e verificar que a conta anterior pede novo login. Registrar horário, dispositivo, resultado visível e resposta da API sem salvar senha nem token.
 6. Registrar resultados, falhas e correções observados pela IA e pelo grupo. O grupo mescla o PR para `develop` após conferir a entrega; revisão formal por outro integrante não faz parte do processo atual informado por Paulo.
 
-## Estado observado nesta sessão
+## Estado observado antes das execuções do CI
 
 | Critério | Evidência atual |
 | --- | --- |
@@ -54,3 +54,9 @@ O servidor já documenta `MISSAOMARTE_ENDERECO`, `PORT`, `MISSAOMARTE_DADOS`, `M
 
 - A execução [MM-12 Android #46909828318](https://github.com/paulo-edvandro/missao-marte-unifor/actions/runs/46909828318), no commit `7fe9ba9`, terminou com sucesso. O log confirma `BUILD SUCCESSFUL`, testes de `:core`, build de `:desktop`, `:android:assembleDebug`, upload de `mm12-debug-apk` (ZIP de 2.293.693 bytes), boot do emulador API 35, `adb install` com resposta `Success` e abertura de `missaomarte.android/.AndroidLauncher`. O PID do aplicativo estava presente antes e depois do comando de rotação.
 - Essa automação verifica instalação e continuidade do processo, mas ainda não comprova que a tela foi desenhada corretamente, que toques abriram as opções nem que o cliente se conectou à API. Esses pontos permanecem em validação.
+
+## Terceira execução do CI (02/12/2026)
+
+- A execução [MM-12 Android #46925335772](https://github.com/paulo-edvandro/missao-marte-unifor/actions/runs/46925335772), no commit `390304f`, terminou com sucesso. Além do build, testes, APK e instalação, o emulador produziu capturas do menu, da tela de conta após toque e da tela após o comando de rotação.
+- O toque no menu abriu **Conta e Resultados**, confirmado visualmente. Um aviso do Android sobre o modo de tela cheia cobriu parte superior das capturas. As imagens antes e depois de `settings put system user_rotation 1` são idênticas: **rotação real não foi comprovada**. A atividade pede `fullSensor`, então o próximo teste usa `adb emu rotate`, dispensa o aviso e verifica se a captura fica em paisagem.
+- O diálogo **Servidor**, o teclado virtual, a persistência da URL e o caminho Android → API ainda não têm evidência nesta execução. O workflow da branch foi ajustado para capturar o diálogo e exigir uma captura em paisagem; o resultado depende de nova execução.

@@ -1,0 +1,10 @@
+ranking-local.txt
+local.properties
+.gradle/
+build/
+**/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+.cxx/

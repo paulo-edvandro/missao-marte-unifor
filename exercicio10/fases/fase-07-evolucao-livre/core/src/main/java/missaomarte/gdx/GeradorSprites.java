@@ -57,19 +57,18 @@ public class GeradorSprites implements Disposable {
         java.util.Random ruido = new java.util.Random(7027);
         for (int y=0; y<tamanho; y++) {
             for (int x=0; x<tamanho; x++) {
-                float onda = (float)(Math.sin(x*.018 + Math.sin(y*.009)*3)*.025
-                        + Math.sin(x*.045+y*.018)*.012);
-                float grao = ruido.nextFloat()*.035f;
-                pm.setColor(.38f+onda+grao, .205f+onda+grao, .16f+onda+grao, 1);
+                float onda = (float)(Math.sin(x*.018 + Math.sin(y*.009)*3)*.012
+                        + Math.sin(x*.045+y*.018)*.008);
+                float grao = ruido.nextFloat()*.022f;
+                pm.setColor(.40f+onda+grao, .225f+onda+grao, .175f+onda+grao, 1);
                 pm.drawPixel(x,y);
             }
         }
-        for (int i=0; i<48; i++) {
+        for (int i=0; i<22; i++) {
             int x=ruido.nextInt(tamanho), y=ruido.nextInt(tamanho);
-            int r=Math.max(2, tamanho/100 + ruido.nextInt(Math.max(1,tamanho/32)));
-            pm.setColor(.48f,.28f,.20f,.5f); pm.fillCircle(x,y+2,r);
-            pm.setColor(.26f,.15f,.14f,.55f); pm.fillCircle(x,y,r);
-            pm.setColor(.34f,.19f,.16f,.85f); pm.fillCircle(x+2,y+2,Math.max(1,r-3));
+            int r=2+ruido.nextInt(3);
+            pm.setColor(.465f,.275f,.205f,1); pm.fillCircle(x,y-1,r);
+            pm.setColor(.335f,.185f,.155f,1); pm.fillCircle(x,y,r-1);
         }
         return pm;
     }
@@ -118,7 +117,6 @@ public class GeradorSprites implements Disposable {
         int c = tamanho / 2;
 
         // Explorador de resgate: silhueta larga e motores duplos.
-        pm.setColor(.06f,.11f,.15f,.7f); for(int dy=-8;dy<=8;dy++) { int dx=(int)(24*Math.sqrt(1-dy*dy/64.0)); pm.drawLine(32-dx,50+dy,32+dx,50+dy); }
         pm.setColor(.18f,.29f,.36f,1); pm.fillTriangle(5,47,23,22,32,48);
         pm.fillTriangle(59,47,41,22,32,48);
         pm.setColor(.54f,.69f,.72f,1); pm.fillTriangle(7,43,25,23,29,43);
@@ -141,10 +139,6 @@ public class GeradorSprites implements Disposable {
         pm.fill();
 
         int c = tamanho / 2;
-
-        // Halo de sinalizador de resgate
-        pm.setColor(1.0f, 0.85f, 0.20f, 0.28f);
-        pm.fillCircle(c, c, tamanho / 2 - 6);
 
         // Mochila de suporte de vida
         pm.setColor(0.85f, 0.65f, 0.10f, 1.0f);
@@ -174,10 +168,6 @@ public class GeradorSprites implements Disposable {
         pm.fill();
 
         int c = tamanho / 2;
-
-        // Aura de perigo/tempestade marciana
-        pm.setColor(0.85f, 0.15f, 0.12f, 0.32f);
-        pm.fillCircle(c, c, tamanho / 2 - 4);
 
         // Cratera/rocha pontiaguda com núcleo incandescente
         pm.setColor(0.45f, 0.14f, 0.12f, 1.0f);

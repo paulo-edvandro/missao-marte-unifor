@@ -9,10 +9,10 @@ Registro iniciado em **03/12/2026**, na branch `feat/mm-15-fechamento` criada do
 | README, fases, API e configuração | README raiz, Fases 5 e 7 atualizados; fases anteriores preservadas; contrato HTTP e `DEPLOY.md` ligados a partir da entrada principal | Guias históricos descrevem a fase da época, não a versão atual |
 | Build/testes Fase 7 | Windows, JDK 17, `:core:test :desktop:build`: **BUILD SUCCESSFUL**; XML: **107 testes, 0 falhas, 0 erros, 1 ignorado** | O ignorado é `ServidorRealTest`, opt-in; testes headless não abrem janela |
 | Servidor | Windows, JDK 17, `clean build`: **BUILD SUCCESSFUL**; XML: **69 testes, 0 falhas, 0 erros, 0 ignorados**. `scripts/smoke.ps1`: **SMOKE OK**, cadastro, login, partida, histórico, ranking, erro HTTP e persistência após reinício | Usa banco temporário; não testa carga nem publicação |
-| Emulador e outra máquina | Workflow `.github/workflows/mm15-final.yml` criado para Ubuntu, SDK 35, build/testes e instalação/abertura em emulador | Resultado depende da execução do GitHub Actions; não inferir aprovação do arquivo YAML |
+| Emulador e outra máquina | [CI #47040406324](https://github.com/paulo-edvandro/missao-marte-unifor/actions/runs/47040406324) passou em Ubuntu: testes/builds da Fase 7 e API, APK, instalação e abertura no emulador API 35 | As capturas ficaram cobertas pelo aviso de tela cheia; navegação visual ainda requer nova execução |
 | Relatório | [Markdown](relatorio-final.md) e PDF paginado em `output/pdf/relatorio-final.pdf` | Verificar páginas e renderização antes de enviar |
 | Demonstração | [Roteiro de 10–15 minutos](demonstracao.md) com jogo, API, melhoria e compatibilidade | Roteiro não prova apresentação oral |
-| Projeto/Kanban | [Project #4](https://github.com/users/paulo-edvandro/projects/4) consultado via `gh project item-list`; os PRs #16–26 estão em `Concluído`, mas as issues #1–14 aparecem em `Backlog`/`Em revisão` e a #15 em `Em revisão` | As 15 issues continuam abertas; estados precisam ser conciliados com os PRs e o trabalho final |
+| Projeto/Kanban | [Project #4](https://github.com/users/paulo-edvandro/projects/4) consultado e conciliado via `gh project item-edit`: issues #1–14 e PRs #16–26 em `Concluído`; issue #15 em `Em andamento` | As issues do GitHub continuam abertas; #15 depende de apresentação e AVA |
 | AVA | Texto e links podem ser preparados a partir do PR e do PDF | URL do curso e comprovação de envio/apresentação ainda não fornecidas |
 
 ## Correção de estabilização
@@ -23,7 +23,7 @@ O primeiro smoke HTTP excedeu 60 segundos enquanto a API ainda inicializava, com
 
 ## Limites declarados
 
-No Windows local não há Android SDK/`adb` configurado; por isso o APK da Fase 7 não foi compilado nem aberto localmente. A MM-12 validou a Fase 6 em emulador Android e API real, com capturas, mas isso não valida automaticamente a Fase 7. Também não há evidência de celular físico, partida Android completa, instalação em máquina de colega, publicação em nuvem ou teste de carga. O servidor usa H2 em arquivo e não dispõe de antifraude/idempotência global. O upload ao AVA e a apresentação oral só poderão ser marcados como feitos quando realmente ocorrerem.
+No Windows local não há Android SDK/`adb` configurado; por isso o APK da Fase 7 não foi compilado nem aberto localmente. A MM-12 validou a Fase 6 em emulador Android e API real; a primeira execução da MM-15 instalou e abriu a Fase 7 no emulador, mas suas capturas mostram o aviso de tela cheia cobrindo o menu. O teste `:desktop:run` foi iniciado localmente sem erro imediato e encerrado manualmente; a conexão do controle de janelas falhou, portanto não há inspeção visual desktop nesta sessão. Também não há evidência de celular físico, partida Android completa, instalação em máquina de colega, publicação em nuvem ou teste de carga. O servidor usa H2 em arquivo e não dispõe de antifraude/idempotência global. O upload ao AVA e a apresentação oral só poderão ser marcados como feitos quando realmente ocorrerem.
 
 ## Datas reais e retrospectiva
 

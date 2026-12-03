@@ -3,6 +3,10 @@ name: MM-15 Final
 on:
   push:
     branches: [feat/mm-15-fechamento]
+    paths:
+      - '.github/workflows/mm15-final.yml'
+      - 'exercicio10/fases/fase-07-evolucao-livre/**'
+      - 'exercicio10/fases/fase-05-servidor-ranking/servidor/**'
   pull_request:
     paths:
       - '.github/workflows/mm15-final.yml'
@@ -44,17 +48,21 @@ jobs:
           api-level: 35
           arch: x86_64
           script: |
+            adb shell wm size 320x640
             adb install -r exercicio10/fases/fase-07-evolucao-livre/android/build/outputs/apk/debug/android-debug.apk
             adb shell am start -n missaomarte.android/.AndroidLauncher
             sleep 10
             test -n "$(adb shell pidof missaomarte.android)"
+            adb shell input tap 260 205
+            sleep 1
             mkdir -p mm15-screenshots
             adb exec-out screencap -p > mm15-screenshots/menu.png
             python3 -c "import struct; d=open('mm15-screenshots/menu.png','rb').read(24); w,h=struct.unpack('>II',d[16:24]); print('Menu:',w,h); assert w>0 and h>0"
-            adb shell input tap 540 955
+            adb shell input tap 235 600
             sleep 3
             test -n "$(adb shell pidof missaomarte.android)"
             adb exec-out screencap -p > mm15-screenshots/after-tap.png
+            test "$(sha256sum mm15-screenshots/menu.png | cut -d' ' -f1)" != "$(sha256sum mm15-screenshots/after-tap.png | cut -d' ' -f1)"
       - name: Upload emulator screenshots
         if: always()
         uses: actions/upload-artifact@v4

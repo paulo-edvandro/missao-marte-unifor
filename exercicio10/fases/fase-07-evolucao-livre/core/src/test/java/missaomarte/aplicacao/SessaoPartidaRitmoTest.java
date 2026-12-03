@@ -48,6 +48,15 @@ class SessaoPartidaRitmoTest {
     }
 
     @Test
+    void embarqueSemPassageiroNaoContaTurno() {
+        SessaoPartida sessao = sessao(turno -> 1);
+
+        sessao.executar(Acao.EMBARCAR);
+
+        assertEquals(0, sessao.getTurnos());
+    }
+
+    @Test
     void oRitmoDefineQuantosPassosOPerigoAnda() {
         SessaoPartida sessao = sessao(turno -> 3);
 

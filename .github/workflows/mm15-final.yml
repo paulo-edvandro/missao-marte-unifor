@@ -1,0 +1,72 @@
+name: MM-15 Final
+
+on:
+  push:
+    branches: [feat/mm-15-fechamento]
+    paths:
+      - '.github/workflows/mm15-final.yml'
+      - 'exercicio10/fases/fase-07-evolucao-livre/**'
+      - 'exercicio10/fases/fase-05-servidor-ranking/servidor/**'
+  pull_request:
+    paths:
+      - '.github/workflows/mm15-final.yml'
+      - 'exercicio10/fases/fase-07-evolucao-livre/**'
+      - 'exercicio10/fases/fase-05-servidor-ranking/servidor/**'
+      - 'docs/**'
+
+jobs:
+  phase7-and-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test core and build desktop and Android
+        working-directory: exercicio10/fases/fase-07-evolucao-livre
+        run: bash gradlew :core:test :desktop:build :android:assembleDebug --console=plain
+      - name: Test and build API
+        working-directory: exercicio10/fases/fase-05-servidor-ranking/servidor
+        run: bash gradlew clean build --console=plain
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mm15-android-debug
+          path: exercicio10/fases/fase-07-evolucao-livre/android/build/outputs/apk/debug/android-debug.apk
+          if-no-files-found: error
+      - name: Install and launch Fase 7 on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: |
+            adb shell wm size 320x640
+            adb install -r exercicio10/fases/fase-07-evolucao-livre/android/build/outputs/apk/debug/android-debug.apk
+            adb shell am start -n missaomarte.android/.AndroidLauncher
+            sleep 10
+            test -n "$(adb shell pidof missaomarte.android)"
+            adb shell input tap 260 205
+            sleep 1
+            mkdir -p mm15-screenshots
+            adb exec-out screencap -p > mm15-screenshots/menu.png
+            python3 -c "import struct; d=open('mm15-screenshots/menu.png','rb').read(24); w,h=struct.unpack('>II',d[16:24]); print('Menu:',w,h); assert w>0 and h>0"
+            adb shell input tap 235 600
+            sleep 3
+            test -n "$(adb shell pidof missaomarte.android)"
+            adb exec-out screencap -p > mm15-screenshots/after-tap.png
+            test "$(sha256sum mm15-screenshots/menu.png | cut -d' ' -f1)" != "$(sha256sum mm15-screenshots/after-tap.png | cut -d' ' -f1)"
+      - name: Upload emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mm15-emulator-screenshots
+          path: mm15-screenshots/*.png
+          if-no-files-found: warn

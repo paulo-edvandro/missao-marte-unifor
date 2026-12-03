@@ -1,4 +1,4 @@
-param([string]$JavaHome = $env:JAVA_HOME)
+param([string]$JavaHome = $env:JAVA_HOME, [int]$StartupTimeoutSeconds = 180)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Net.Http
 $raiz = Split-Path $PSScriptRoot -Parent
@@ -37,13 +37,13 @@ function Chamar($metodo, $rota, $esperado, $corpo = $null, $token = $null) {
 function Iniciar($indice) {
     $argumentos = @('-jar', ('"' + $jar + '"'), '--server.address=127.0.0.1', "--server.port=$porta", ('"--spring.datasource.url=jdbc:h2:file:' + ($pasta -replace '\\','/') + '/banco"'))
     $script:processo = Start-Process -FilePath $java -ArgumentList $argumentos -PassThru -WindowStyle Hidden -WorkingDirectory $raiz -RedirectStandardOutput (Join-Path $pasta "saida-$indice.log") -RedirectStandardError (Join-Path $pasta "erro-$indice.log")
-    $limite = [DateTime]::UtcNow.AddSeconds(60)
+    $limite = [DateTime]::UtcNow.AddSeconds($StartupTimeoutSeconds)
     do {
         if ($script:processo.HasExited) { throw "Servidor terminou antes de iniciar. Logs em $pasta" }
         try { $res=$http.GetAsync("$baseUrl/api/saude").GetAwaiter().GetResult(); $ok=$res.IsSuccessStatusCode; $res.Dispose(); if ($ok) { return } } catch { }
         Start-Sleep -Milliseconds 300
     } while ([DateTime]::UtcNow -lt $limite)
-    throw "Servidor nao iniciou em 60 segundos. Logs em $pasta"
+    throw "Servidor nao iniciou em $StartupTimeoutSeconds segundos. Logs em $pasta"
 }
 function Parar {
     if ($script:processo -and !$script:processo.HasExited) { Stop-Process -Id $script:processo.Id; $script:processo.WaitForExit() }

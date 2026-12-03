@@ -7,7 +7,7 @@ import missaomarte.gdx.MissaoMarteGame;
 public class DesktopLauncher {
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
-        config.setTitle("Missão Marte — Fase 6 (Desktop)");
+        config.setTitle("Missão Marte — Fase 7 (Desktop)");
         config.setWindowedMode(800, 600);
         config.useVsync(true);
         config.setForegroundFPS(60);

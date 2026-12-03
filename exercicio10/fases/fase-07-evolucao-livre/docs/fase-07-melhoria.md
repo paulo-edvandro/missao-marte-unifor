@@ -27,3 +27,7 @@ Registro de 03/12/2026. Implementa o escopo fechado em `fase-07-planejamento.md`
 - O cliente gráfico não foi aberto nesta máquina durante a validação. A tela foi verificada pelo teste de cabeça (`TelaPartidaTest`), que confere o texto do resumo, e não por inspeção visual.
 - O Android não foi recompilado. O módulo `:android` não foi tocado e continua reutilizando o `:core`.
 - O ritmo não foi calibrado com jogadores. Os números 8 turnos e 3 passos são uma escolha inicial, fácil de mudar em `RitmoProgressivo`.
+
+## Estabilização MM-15 (03/12/2026)
+
+O resultado de 106 testes acima pertence ao PR original da melhoria. Na MM-15 foi corrigida a tentativa de embarque sem passageiro que consumia turno, contrariando o planejamento. A suíte completa após a correção passou com **107 testes, 0 falhas e 1 ignorado** (`ServidorRealTest`). A validação mais recente está em [fechamento-mm15.md](../../../../docs/fechamento-mm15.md).

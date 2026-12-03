@@ -117,7 +117,6 @@ public class SessaoPartida {
             aviso = Aviso.COMANDO_INVALIDO;
             return;
         }
-        turnos++;
         if (acao == Acao.EMBARCAR) {
             embarcar();
         } else {
@@ -129,6 +128,7 @@ public class SessaoPartida {
     }
 
     private void mover(Acao acao) {
+        turnos++;
         missao.getNave().mover(acao.getDx(), acao.getDy(), missao.getLimite());
         pontos--;
         movimentos++;
@@ -156,6 +156,7 @@ public class SessaoPartida {
             aviso = Aviso.NAVE_CHEIA;
             return;
         }
+        turnos++;
         pontos += passageiro.getPontos();
         aviso = Aviso.EMBARQUE;
     }

@@ -11,6 +11,15 @@ javac -encoding UTF-8 -d build/classes $(find src -name '*.java')
 java -cp build/classes missaomarte.Main
 ```
 
+No PowerShell, a partir da pasta desta fase:
+
+```powershell
+$fontes = @(Get-ChildItem src -Recurse -Filter *.java | ForEach-Object FullName)
+New-Item -ItemType Directory -Force build/classes | Out-Null
+javac -encoding UTF-8 -d build/classes $fontes
+java -cp build/classes missaomarte.Main
+```
+
 Requer Java 17.
 
 ## Comandos do jogo

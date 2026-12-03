@@ -48,7 +48,7 @@ Efeito no modo clássico, declarado como o enunciado exige: o modo clássico nã
 ## 5. Riscos
 
 - **Testes antigos dependem do movimento dos perigos.** Mitigado rodando a suíte inteira, não só os testes novos.
-- **Uma linha a mais no painel de telemetria.** Mitigado reduzindo o espaçamento do painel de 17,5 para 18,5 para caber a linha nova.
+- **Uma linha a mais no painel de telemetria.** Mitigado ajustando o espaçamento do painel de 17,5 para 18,5 para caber a linha nova.
 - **Ritmo agressivo demais.** O teto de 3 passos e a subida a cada 8 turnos deixam a partida difícil, mas vencível no mapa padrão.
 - **Servidor.** Nada muda na API, porque o ritmo é regra de cliente.
 

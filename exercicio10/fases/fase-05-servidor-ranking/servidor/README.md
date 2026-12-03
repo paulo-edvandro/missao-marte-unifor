@@ -1,5 +1,7 @@
 # Servidor Missão Marte
 
+**Estado atual:** o cliente foi integrado na Fase 5 e evoluiu até a [Fase 7](../../fase-07-evolucao-livre/README.md). Este servidor continua independente. A [validação final](../../../../docs/fechamento-mm15.md) reúne os resultados mais recentes; registros datados abaixo são históricos.
+
 Build independente de Paulo: cadastro, login JWT, partidas, histórico e ranking. Não importa cliente/libGDX. Java 17, Spring Boot 4.1.2 e Wrapper completo Gradle 9.8.2. Testes usam **JUnit Jupiter 6.0.3**, gerenciado pelo Boot: a tentativa de usar JUnit 5 falhou; veja a [evidência e divergência do requisito](../docs/validacao-servidor.md).
 
 ## Executar no PowerShell
@@ -54,9 +56,9 @@ Encerre com Ctrl+C no terminal que iniciou. Não execute bootRun e o JAR na mesm
 
 - [Validação real, falhas e versões](../docs/validacao-servidor.md)
 - [Contrato](../docs/contrato-api.md), [matriz](../docs/matriz-evidencias.md), [tutorial](../docs/fase-05-tutorial.md)
-- [Guia de estudo](../docs/guia-estudo-paulo.md) e [integração pendente](../docs/integracao-cliente.md)
+- [Guia de estudo](../docs/guia-estudo-paulo.md) e [plano histórico de integração](../docs/integracao-cliente.md)
 - [Rede, Docker e publicação futura](DEPLOY.md)
 
 Wrapper → Gradle → ServidorApplication.main → contexto Spring → JPA/H2 e Tomcat. Gradle organiza build/testes; Boot inicia e configura; H2 persiste dados.
 
-Paulo é responsável pelo servidor e integração; implementação com assistência de IA, ainda sujeita à revisão humana e estudo. Requisitos do professor foram lidos, sem copiar sua solução. Não há evidência de cliente integrado, Docker executado ou celular testado. O marco mínimo anterior está superado por esta implementação; suas verificações históricas não são apresentadas como execução atual.
+Paulo é responsável pelo servidor e integração, implementados com assistência de IA. O cliente integrado está documentado em [cliente/README.md](../cliente/README.md). Não foi documentada publicação em nuvem ou execução do Docker. Testes em emulador Android da Fase 6 estão registrados em [validacao-mm12.md](../../fase-06-android/docs/validacao-mm12.md); isso não equivale a teste em celular físico nem valida a interface da Fase 7. As verificações históricas deste guia não são apresentadas como execução atual.

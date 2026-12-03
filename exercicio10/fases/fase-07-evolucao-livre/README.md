@@ -65,3 +65,20 @@ ignorado; distribuicao desktop gerada; sete capturas de menu, partida, pausa,
 resultado e conta inspecionadas. O formato retrato foi exercitado no backend
 desktop, e nao equivale a teste em aparelho Android. O SDK Android nao esta
 instalado neste computador; o workflow do PR realiza o build e smoke no emulador.
+
+
+### Abrir pelo PowerShell
+
+Depois de gerar a distribuicao, estando na pasta desta fase:
+
+```powershell
+& ".\desktop\build\install\desktop\bin\desktop.bat"
+```
+
+Execute o arquivo pelo caminho acima ou com dois cliques no Explorador.
+Nao cole o conteudo do `.bat`/`.cmd` no PowerShell ou Git Bash: comandos como
+`@echo off`, `setlocal` e `call` pertencem ao interpretador de arquivos batch.
+
+O objetivo contextual agora mostra a distancia em celulas ao astronauta mais
+proximo, ou a base quando a cabine esta cheia ou nao ha mais astronautas fora.
+A distancia nao considera a movimentacao futura dos perigos e nao promete uma rota segura.

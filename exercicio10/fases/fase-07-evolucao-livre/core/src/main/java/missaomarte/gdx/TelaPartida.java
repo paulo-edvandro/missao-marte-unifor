@@ -402,7 +402,7 @@ public class TelaPartida implements Screen {
 
         if (retrato) {
             float larguraUtil = Math.max(120f, largura - 2f * margem);
-            float alturaHud = Math.max(84f, Math.min(130f, altura * 0.14f));
+            float alturaHud = Math.max(102f, Math.min(140f, altura * 0.17f));
             float alturaControles = Math.max(132f, Math.min(188f, altura * 0.22f));
 
             areaHud = new Rectangle(margem, altura - margem - alturaHud, larguraUtil, alturaHud);
@@ -643,10 +643,14 @@ public class TelaPartida implements Screen {
         Missao m = sessao.getMissao();
         Nave n = m.getNave();
         if (m.getABordo() >= n.getCapacidade() || (m.getPassageiros().isEmpty() && m.getABordo()>0))
-            return "Volte a base central para desembarcar.";
+            return "Volte a base: " + (Math.abs(n.getX()) + Math.abs(n.getY())) + " passos para desembarcar.";
         for (Passageiro p : m.getPassageiros())
             if (p.getX()==n.getX() && p.getY()==n.getY()) return "Astronauta localizado! Espaco ou EMBARCAR.";
-        return m.getABordo()>0 ? "Busque outro astronauta ou retorne a base." : "Encontre um astronauta com sinal dourado.";
+        int distancia = Integer.MAX_VALUE;
+        for (Passageiro p : m.getPassageiros())
+            distancia = Math.min(distancia, Math.abs(p.getX()-n.getX()) + Math.abs(p.getY()-n.getY()));
+        if (distancia == Integer.MAX_VALUE) return "Resgate concluido.";
+        return "Encontre o sinal mais proximo: " + distancia + " passo(s).";
     }
 
     private void desenharHudTexto(Missao missao, Rectangle areaHud, boolean retrato) {

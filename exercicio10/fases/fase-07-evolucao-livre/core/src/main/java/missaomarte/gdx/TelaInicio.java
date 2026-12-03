@@ -38,6 +38,7 @@ public class TelaInicio implements Screen {
     private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
     private BitmapFont font;
+    private float tempoVisual;
     private boolean descartada;
     private boolean saidaSolicitada;
 
@@ -195,6 +196,7 @@ public class TelaInicio implements Screen {
             }
             if (font == null) {
                 font = new BitmapFont();
+                font.getRegion().getTexture().setFilter(com.badlogic.gdx.graphics.Texture.TextureFilter.Linear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
                 font.setColor(Color.WHITE);
             }
         }
@@ -218,28 +220,34 @@ public class TelaInicio implements Screen {
         shapeRenderer.updateMatrices();
         spriteBatch.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
 
-        float margem = Math.max(14f, Math.min(48f, Math.min(larguraTela, alturaTela) * 0.05f));
-        float x = margem;
-        float larguraTexto = Math.max(160f, larguraTela - 2f * margem);
-        float areaTextoDisp = Math.max(120f, alturaTela - 140f - margem);
-        float passo = Math.max(18f, Math.min(28f, areaTextoDisp / 10.5f));
-        float y = alturaTela - margem;
-
+        tempoVisual += Math.min(delta, .05f);
+        VisualMarte.fundo(shapeRenderer, larguraTela, alturaTela, tempoVisual, true);
+        float x = Math.max(14, Math.min(48, Math.min(larguraTela, alturaTela)*.05f));
+        boolean compacto = larguraTela < 620 || alturaTela < 480;
+        float textoLarg = compacto ? larguraTela-2*x : larguraTela*.53f;
+        float titulo = compacto ? 2.2f : 4.4f;
+        float y = alturaTela-x;
         spriteBatch.begin();
-        font.draw(spriteBatch, "==== MISSAO MARTE ====", x, y, larguraTexto, Align.left, false);
-        y -= passo * 1.4f;
-        font.draw(spriteBatch, "Controles: W/A/S/D, Setas ou D-pad | Embarcar: C/Espaco | Sair: Q/Esc", x, y, larguraTexto, Align.left, true);
-        y -= passo * (larguraTexto < 460f ? 2.1f : 1.3f);
-        font.draw(spriteBatch, "Escolha a dificuldade (1-Facil, 2-Medio, 3-Dificil ou toque abaixo):", x, y, larguraTexto, Align.left, true);
-        y -= passo * (larguraTexto < 460f ? 1.8f : 1.15f);
-        font.draw(spriteBatch, "Dificuldade: " + dificuldadeSelecionada
-                + " (" + dificuldadeSelecionada.getPontosIniciais() + " pts iniciais)", x, y, larguraTexto, Align.left, true);
-        y -= passo * 1.3f;
-        font.draw(spriteBatch, "Pressione ENTER ou toque em INICIAR PARTIDA", x, y, larguraTexto, Align.left, true);
-        if (jogo != null) {
-            y -= passo * 1.3f;
-            font.draw(spriteBatch, "[F1] Conta / historico / rankings | " + jogo.getConta().nome(), x, y, larguraTexto, Align.left, true);
+        VisualMarte.texto(spriteBatch,font,"EXPEDICAO  /  ARES-07",x,y,textoLarg,1,VisualMarte.MENTA);
+        y -= compacto ? 42 : 70;
+        VisualMarte.texto(spriteBatch,font,"MISSAO\nMARTE",x,y,textoLarg,titulo,VisualMarte.TEXTO);
+        y -= compacto ? 90 : 165;
+        VisualMarte.texto(spriteBatch,font,"Ninguem fica para tras.",x,y,textoLarg,compacto?1.1f:1.6f,VisualMarte.LARANJA);
+        y -= compacto ? 34 : 50;
+        if (alturaTela >= 480) {
+            VisualMarte.texto(spriteBatch,font,
+                    "Pilote entre perigos em movimento. Resgate os astronautas e leve todos de volta a base.",
+                    x,y,textoLarg,compacto?1:1.2f,VisualMarte.SUAVE);
         }
+        float instrucoesY = Math.min(y-80, compacto ? 240 : 280);
+        if (instrucoesY > 175) {
+            VisualMarte.texto(spriteBatch,font,"01  ENCONTRE   >   02  EMBARQUE   >   03  RETORNE",
+                    x,instrucoesY,textoLarg,compacto?.8f:1,VisualMarte.MENTA);
+            VisualMarte.texto(spriteBatch,font,"WASD / Setas: pilotar   |   Espaco: embarcar\nP: pausar   |   Capacidade: 2 astronautas",
+                    x,instrucoesY-32,textoLarg,1,VisualMarte.SUAVE);
+        }
+        VisualMarte.texto(spriteBatch,font,"DIFICULDADE  /  " + dificuldadeSelecionada + "  /  "
+                + dificuldadeSelecionada.getPontosIniciais() + " PTS",x,x+128,textoLarg,.9f,VisualMarte.LARANJA);
         spriteBatch.end();
 
         painelToque.desenhar(shapeRenderer, spriteBatch, font);

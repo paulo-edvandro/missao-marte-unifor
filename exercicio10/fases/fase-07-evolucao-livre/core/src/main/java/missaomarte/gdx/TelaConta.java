@@ -775,7 +775,9 @@ public final class TelaConta extends ScreenAdapter {
         float margem = calcularMargem(larguraTela, alturaTela);
         float larguraTexto = calcularLarguraTexto(larguraTela, margem);
 
+        VisualMarte.fundo(shapeRenderer, larguraTela, alturaTela, 0, false);
         batch.begin();
+        fonte.setColor(VisualMarte.TEXTO);
         fonte.draw(batch, "CONTA E RESULTADOS | " + conta.nome(), margem, alturaTela - margem, larguraTexto, Align.left, false);
         if (formulario()) {
             String mensagem = conta.mensagem();

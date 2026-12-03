@@ -37,3 +37,31 @@ Em Linux/macOS, use `bash gradlew` com os mesmos argumentos. O APK de debug fica
 ## Testes e limites
 
 Os testes de `:core:test` verificam regras, integração cliente simulada, telas e layout sem janela. `ServidorRealTest` é opt-in com `MISSAOMARTE_TEST_API`; uma execução padrão o ignora. A API tem testes próprios e um [smoke HTTP](../fase-05-servidor-ranking/servidor/README.md). O [fechamento da MM-15](../../../docs/fechamento-mm15.md) registra resultados atuais, execução em outra máquina e o que não foi verificado. O teste da interface em dispositivo físico e uma partida Android completa continuam separados da compilação e dos testes headless.
+
+
+## Evolucao visual 2D - Ares-07
+
+A fase 7 recebeu menu com paisagem marciana, terreno continuo com crateras, nave
+com rotacao e interpolacao visual, sinalizadores de resgate, particulas de eventos,
+botoes com destaque ao passar o mouse e um painel centrado no objetivo da missao.
+As regras de pontuacao, capacidade e resgate continuam sendo as do dominio Java.
+
+- WASD/setas: mover; Espaco/C/Enter: embarcar; **P: pausar ou retomar**.
+- O painel indica quando embarcar e quando retornar a base central.
+- A partida funciona como convidado, sem exigir servidor; conta e ranking online exigem a API.
+- Desktop inicia em 1200x800; as telas se adaptam ao redimensionamento.
+
+Na pasta desta fase, execute `gradlew.bat :core:test :desktop:installDist`.
+O jogo fica em `desktop/build/install/desktop/bin/desktop.bat` (Java 17).
+Para gerar capturas reais do framebuffer e exercitar as telas em 1200x720 e
+320x640, depois do build:
+
+```powershell
+java -cp "desktop/build/install/desktop/lib/*" missaomarte.desktop.VisualSmokeLauncher "C:/temp/marte-capturas"
+```
+
+Validacao local desta evolucao: 109 testes, 108 aprovados, 1 teste opcional de API
+ignorado; distribuicao desktop gerada; sete capturas de menu, partida, pausa,
+resultado e conta inspecionadas. O formato retrato foi exercitado no backend
+desktop, e nao equivale a teste em aparelho Android. O SDK Android nao esta
+instalado neste computador; o workflow do PR realiza o build e smoke no emulador.

@@ -17,10 +17,10 @@ import java.util.Optional;
  * Nao contem nenhuma regra de negocio: apenas mapeia regioes da tela para acoes.
  */
 public class PainelToque<T> {
-    public static final Color COR_PADRAO = new Color(0.18f, 0.28f, 0.48f, 0.92f);
-    public static final Color COR_DESTAQUE = new Color(0.22f, 0.50f, 0.34f, 0.95f);
-    public static final Color COR_PERIGO = new Color(0.52f, 0.20f, 0.20f, 0.92f);
-    private static final Color COR_BORDA = new Color(0.58f, 0.78f, 1.0f, 1.0f);
+    public static final Color COR_PADRAO = Color.valueOf("223442");
+    public static final Color COR_DESTAQUE = Color.valueOf("246B65");
+    public static final Color COR_PERIGO = Color.valueOf("613B3C");
+    private static final Color COR_BORDA = Color.valueOf("49616E");
 
     public static final class BotaoToque<T> {
         private final T acao;
@@ -127,7 +127,13 @@ public class PainelToque<T> {
 
         shapeRenderer.begin(ShapeType.Filled);
         for (BotaoToque<T> botao : botoes) {
+            shapeRenderer.setColor(.025f, .04f, .06f, 1);
+            shapeRenderer.rect(botao.getX(), botao.getY()-3, botao.getLargura(), botao.getAltura());
+            boolean hover = com.badlogic.gdx.Gdx.input != null && botao.contem(
+                    com.badlogic.gdx.Gdx.input.getX(), com.badlogic.gdx.Gdx.graphics.getHeight()-com.badlogic.gdx.Gdx.input.getY());
             shapeRenderer.setColor(botao.getCorFundo());
+            if (hover) shapeRenderer.setColor(Math.min(1,botao.getCorFundo().r+.09f),
+                    Math.min(1,botao.getCorFundo().g+.09f), Math.min(1,botao.getCorFundo().b+.09f),1);
             shapeRenderer.rect(botao.getX(), botao.getY(), botao.getLargura(), botao.getAltura());
         }
         shapeRenderer.end();
@@ -142,11 +148,17 @@ public class PainelToque<T> {
         spriteBatch.begin();
         font.setColor(Color.WHITE);
         for (BotaoToque<T> botao : botoes) {
+            font.getData().setScale(1f);
             layoutTexto.setText(font, botao.getRotulo());
+            if (layoutTexto.width > botao.getLargura()-12) {
+                font.getData().setScale(Math.max(.55f, (botao.getLargura()-12)/layoutTexto.width));
+                layoutTexto.setText(font, botao.getRotulo());
+            }
             float tx = botao.getX() + (botao.getLargura() - layoutTexto.width) / 2f;
             float ty = botao.getY() + (botao.getAltura() + layoutTexto.height) / 2f;
             font.draw(spriteBatch, layoutTexto, tx, ty);
         }
+        font.getData().setScale(1f);
         spriteBatch.end();
     }
 }

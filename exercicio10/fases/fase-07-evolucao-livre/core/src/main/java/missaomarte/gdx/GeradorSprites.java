@@ -27,7 +27,7 @@ public class GeradorSprites implements Disposable {
             return;
         }
         if (terreno == null) {
-            terreno = criarTexturaEFechar(criarPixmapTerreno(TAMANHO_SPRITE));
+            terreno = criarTexturaEFechar(criarPixmapTerreno(768));
         }
         if (baseResgate == null) {
             baseResgate = criarTexturaEFechar(criarPixmapBase(TAMANHO_SPRITE));
@@ -53,26 +53,24 @@ public class GeradorSprites implements Disposable {
 
     public static Pixmap criarPixmapTerreno(int tamanho) {
         Pixmap pm = new Pixmap(tamanho, tamanho, Format.RGBA8888);
-        // Fundo em tons de ferrugem e areia marciana
-        pm.setColor(0.36f, 0.16f, 0.11f, 1.0f);
-        pm.fill();
-
-        // Faixas sutis de dunas marcianas
-        pm.setColor(0.42f, 0.19f, 0.13f, 1.0f);
-        pm.fillRectangle(2, tamanho / 4, tamanho - 4, tamanho / 5);
-        pm.fillRectangle(2, (tamanho * 3) / 5, tamanho - 4, tamanho / 6);
-
-        // Grãos de areia / pequenas pedras
-        pm.setColor(0.48f, 0.24f, 0.16f, 1.0f);
-        pm.fillCircle(tamanho / 4, tamanho / 3, 3);
-        pm.fillCircle((tamanho * 3) / 4, (tamanho * 2) / 3, 2);
-        pm.setColor(0.28f, 0.12f, 0.08f, 1.0f);
-        pm.fillCircle((tamanho * 2) / 3, tamanho / 4, 2);
-        pm.fillCircle(tamanho / 3, (tamanho * 3) / 4, 3);
-
-        // Borda sutil da célula
-        pm.setColor(0.50f, 0.25f, 0.17f, 0.85f);
-        pm.drawRectangle(0, 0, tamanho, tamanho);
+        // Superficie continua, com dunas, granulos e crateras deterministicas.
+        java.util.Random ruido = new java.util.Random(7027);
+        for (int y=0; y<tamanho; y++) {
+            for (int x=0; x<tamanho; x++) {
+                float onda = (float)(Math.sin(x*.018 + Math.sin(y*.009)*3)*.025
+                        + Math.sin(x*.045+y*.018)*.012);
+                float grao = ruido.nextFloat()*.035f;
+                pm.setColor(.38f+onda+grao, .205f+onda+grao, .16f+onda+grao, 1);
+                pm.drawPixel(x,y);
+            }
+        }
+        for (int i=0; i<48; i++) {
+            int x=ruido.nextInt(tamanho), y=ruido.nextInt(tamanho);
+            int r=Math.max(2, tamanho/100 + ruido.nextInt(Math.max(1,tamanho/32)));
+            pm.setColor(.48f,.28f,.20f,.5f); pm.fillCircle(x,y+2,r);
+            pm.setColor(.26f,.15f,.14f,.55f); pm.fillCircle(x,y,r);
+            pm.setColor(.34f,.19f,.16f,.85f); pm.fillCircle(x+2,y+2,Math.max(1,r-3));
+        }
         return pm;
     }
 
@@ -119,32 +117,21 @@ public class GeradorSprites implements Disposable {
 
         int c = tamanho / 2;
 
-        // Chama do propulsor na base
-        pm.setColor(1.0f, 0.55f, 0.10f, 0.95f);
-        pm.fillTriangle(c - 7, tamanho - 14, c + 7, tamanho - 14, c, tamanho - 3);
-        pm.setColor(1.0f, 0.90f, 0.30f, 1.0f);
-        pm.fillTriangle(c - 4, tamanho - 14, c + 4, tamanho - 14, c, tamanho - 6);
-
-        // Aletas laterais do foguete
-        pm.setColor(0.15f, 0.52f, 0.82f, 1.0f);
-        pm.fillTriangle(c - 10, tamanho - 28, c - 20, tamanho - 12, c - 8, tamanho - 14);
-        pm.fillTriangle(c + 10, tamanho - 28, c + 20, tamanho - 12, c + 8, tamanho - 14);
-
-        // Corpo principal e nariz do foguete/módulo
-        pm.setColor(0.88f, 0.95f, 1.0f, 1.0f);
-        pm.fillRectangle(c - 10, 20, 20, tamanho - 34);
-        pm.fillTriangle(c - 10, 20, c + 10, 20, c, 6);
-
-        // Detalhe colorido na ponta e base
-        pm.setColor(0.20f, 0.75f, 0.98f, 1.0f);
-        pm.fillTriangle(c - 6, 16, c + 6, 16, c, 6);
-        pm.fillRectangle(c - 10, tamanho - 18, 20, 4);
-
-        // Visor da cabine iluminado
-        pm.setColor(0.10f, 0.25f, 0.45f, 1.0f);
-        pm.fillCircle(c, 27, 6);
-        pm.setColor(0.45f, 0.90f, 1.0f, 1.0f);
-        pm.fillCircle(c, 27, 4);
+        // Explorador de resgate: silhueta larga e motores duplos.
+        pm.setColor(.06f,.11f,.15f,.7f); for(int dy=-8;dy<=8;dy++) { int dx=(int)(24*Math.sqrt(1-dy*dy/64.0)); pm.drawLine(32-dx,50+dy,32+dx,50+dy); }
+        pm.setColor(.18f,.29f,.36f,1); pm.fillTriangle(5,47,23,22,32,48);
+        pm.fillTriangle(59,47,41,22,32,48);
+        pm.setColor(.54f,.69f,.72f,1); pm.fillTriangle(7,43,25,23,29,43);
+        pm.fillTriangle(57,43,39,23,35,43);
+        pm.setColor(.12f,.20f,.27f,1); pm.fillRectangle(14,33,8,19); pm.fillRectangle(42,33,8,19);
+        pm.setColor(.28f,.90f,.88f,1); pm.fillRectangle(15,49,6,5); pm.fillRectangle(43,49,6,5);
+        pm.setColor(.82f,.88f,.86f,1); pm.fillTriangle(22,44,32,6,42,44);
+        pm.fillRectangle(22,32,20,14);
+        pm.setColor(.97f,.67f,.40f,1); pm.fillTriangle(29,19,32,6,35,19);
+        pm.setColor(.16f,.28f,.35f,1); pm.fillTriangle(26,30,32,17,38,30);
+        pm.setColor(.43f,.88f,.91f,1); pm.fillTriangle(28,28,32,20,34,28);
+        pm.setColor(.4f,.52f,.56f,1); pm.fillRectangle(25,36,14,3);
+        pm.setColor(.95f,.56f,.30f,1); pm.fillRectangle(8,41,7,3); pm.fillRectangle(49,41,7,3);
         return pm;
     }
 

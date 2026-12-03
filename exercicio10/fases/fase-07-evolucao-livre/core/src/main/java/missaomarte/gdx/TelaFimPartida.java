@@ -192,6 +192,7 @@ public class TelaFimPartida implements Screen {
             }
             if (font == null) {
                 font = new BitmapFont();
+                font.getRegion().getTexture().setFilter(com.badlogic.gdx.graphics.Texture.TextureFilter.Linear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
                 font.setColor(Color.WHITE);
             }
         }
@@ -215,57 +216,28 @@ public class TelaFimPartida implements Screen {
         shapeRenderer.updateMatrices();
         spriteBatch.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
 
-        float margem = Math.max(12f, Math.min(48f, Math.min(larguraTela, alturaTela) * 0.04f));
-        float painelX = margem;
-        float painelY = margem;
-        float painelLarg = larguraTela - 2f * margem;
-        float painelAlt = alturaTela - 2f * margem;
-        float faixaTopo = Math.min(54f, painelAlt * 0.14f);
-
-        Color corDestaque = corParaSituacao(sessao.getSituacao());
-
-        shapeRenderer.begin(ShapeType.Filled);
-        shapeRenderer.setColor(0.09f, 0.12f, 0.22f, 1.0f);
-        shapeRenderer.rect(painelX, painelY, painelLarg, painelAlt);
-
-        // Faixa superior destacada com a cor do desfecho (Vitoria / Derrota / Abandono)
-        shapeRenderer.setColor(corDestaque.r * 0.45f, corDestaque.g * 0.45f, corDestaque.b * 0.45f, 1.0f);
-        shapeRenderer.rect(painelX, painelY + painelAlt - faixaTopo, painelLarg, faixaTopo);
-        shapeRenderer.end();
-
-        shapeRenderer.begin(ShapeType.Line);
-        shapeRenderer.setColor(corDestaque);
-        shapeRenderer.rect(painelX, painelY, painelLarg, painelAlt);
-        shapeRenderer.end();
-
-        Missao missao = sessao.getMissao();
-        float pad = Math.max(12f, margem * 0.6f);
-        float x = painelX + pad;
-        float larguraTexto = Math.max(160f, painelLarg - 2f * pad);
-        float y = painelY + painelAlt - Math.max(14f, (faixaTopo - 14f) / 2f);
-        float passo = Math.max(17f, Math.min(26f, (painelAlt - faixaTopo - 110f) / 10f));
-
+        VisualMarte.fundo(shapeRenderer,larguraTela,alturaTela,0,true);
+        float margem = Math.max(24,Math.min(60,larguraTela*.06f));
+        float w=larguraTela-2*margem, y=alturaTela-margem;
+        boolean compacto=larguraTela<620 || alturaTela<500;
+        Color cor=corParaSituacao(sessao.getSituacao());
+        String titulo=switch(sessao.getSituacao()) {
+            case VITORIA -> "TODOS EM CASA.";
+            case DERROTA -> "SINAL PERDIDO.";
+            default -> "ATE A PROXIMA,\nPILOTO.";
+        };
         spriteBatch.begin();
-        font.setColor(corDestaque);
-        font.draw(spriteBatch, "RELATORIO FINAL DA MISSAO MARTE", x, y, larguraTexto, Align.left, false);
-
-        y = painelY + painelAlt - faixaTopo - passo * 0.8f;
-        font.draw(spriteBatch, "Desfecho: " + descreverResultado(), x, y, larguraTexto, Align.left, true);
-
-        font.setColor(Color.WHITE);
-        y -= passo * (larguraTexto < 420f ? 2.1f : 1.4f);
-        font.draw(spriteBatch, "Dificuldade: " + sessao.getDificuldade() + " | Pontos: " + sessao.getPontos(),
-                x, y, larguraTexto, Align.left, true);
-        y -= passo;
-        font.draw(spriteBatch, "Movimentos: " + sessao.getMovimentos() + " | Duracao: " + sessao.getDuracaoSegundos() + " s",
-                x, y, larguraTexto, Align.left, true);
-        y -= passo;
-        font.draw(spriteBatch, "Passageiros salvos: " + missao.getEntregues() + " de " + missao.getTotal(),
-                x, y, larguraTexto, Align.left, true);
-        if (jogo != null) {
-            y -= passo * 1.3f;
-            font.draw(spriteBatch, jogo.getConta().envio(sessao), x, y, larguraTexto, Align.left, true);
-        }
+        VisualMarte.texto(spriteBatch,font,"ARES-07  /  RELATORIO DE EXPEDICAO",margem,y,w,.9f,VisualMarte.MENTA);
+        VisualMarte.texto(spriteBatch,font,titulo,margem,y-50,w,compacto?1.8f:3.2f,cor);
+        float base=y-(compacto?140:200);
+        VisualMarte.texto(spriteBatch,font,sessao.getMissao().getEntregues()+" / "+sessao.getMissao().getTotal()
+                +" ASTRONAUTAS SALVOS",margem,base,w,compacto?1.2f:1.7f,VisualMarte.TEXTO);
+        VisualMarte.texto(spriteBatch,font,sessao.getPontos()+" PONTOS    /    "+sessao.getMovimentos()+" MOVIMENTOS",
+                margem,base-45,w,1,VisualMarte.LARANJA);
+        VisualMarte.texto(spriteBatch,font,"Dificuldade: "+sessao.getDificuldade()+"   |   Tempo: "+sessao.getDuracaoSegundos()+"s",
+                margem,base-75,w,1,VisualMarte.SUAVE);
+        if(jogo!=null && base-110>150)
+            VisualMarte.texto(spriteBatch,font,jogo.getConta().envio(sessao),margem,base-110,w,1,VisualMarte.SUAVE);
         spriteBatch.end();
 
         painelToque.desenhar(shapeRenderer, spriteBatch, font);

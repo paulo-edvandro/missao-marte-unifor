@@ -337,7 +337,7 @@ public class TelaPartida implements Screen {
                 spriteBatch = new SpriteBatch();
             }
             if (font == null) {
-                font = new BitmapFont();
+                font = ArteInterface.fonte(32);
                 font.getRegion().getTexture().setFilter(com.badlogic.gdx.graphics.Texture.TextureFilter.Linear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
                 font.setColor(Color.WHITE);
             }

@@ -91,3 +91,25 @@ Q tambem abre essa tela; abandonar exige tocar/clicar em **ABANDONAR MISSAO**.
 Assim, um toque no painel ou uma tecla acidental nao encerra o progresso.
 A mira verde destaca o astronauta mais proximo ou a base quando e hora de entregar.
 No formato retrato, avisos de embarque, entrega e colisao permanecem por 2,5 segundos.
+
+### Interface do hangar Ares
+
+O menu usa uma ilustracao local do hangar, tipografia Rajdhani, selecao de
+dificuldade com descricao e acesso direto a partida, ajuda e conta. **H** ou
+**COMO JOGAR** abre as instrucoes; Esc/Voltar retorna sem iniciar a partida.
+A tela de resultado compartilha a identidade visual do menu. Os recursos ficam
+no pacote e nao exigem conexao.
+
+A ilustracao `core/src/main/resources/interface/hangar.png` foi gerada com IA
+para este projeto. A fonte Rajdhani SemiBold vem do Google Fonts e acompanha
+a licenca SIL Open Font License em `OFL-Rajdhani.txt`. Os atlas de fonte sao
+pre-gerados, sem dependencia de FreeType em tempo de execucao. Para regenera-los:
+
+```powershell
+java '-Dfile.encoding=UTF-8' desktop/tools/GerarFonte.java core/src/main/resources/interface
+```
+
+O gerador de scripts desktop usa `lib/*` no classpath do Windows para evitar
+o limite de tamanho de comando em caminhos longos. A verificacao visual com
+`VisualSmokeLauncher` inclui agora ajuda e menu em 640x360, alem de 1200x720 e
+320x640. Capturas em retrato no desktop nao substituem teste em aparelho Android.

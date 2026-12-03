@@ -42,7 +42,11 @@ public final class VisualSmokeLauncher {
                     case 125 -> { capturar("04-partida-retrato"); ((TelaPartida)getScreen()).encaminharAcao(Acao.ABANDONAR); }
                     case 145 -> { capturar("05-resultado-retrato"); abrirTelaInicio(); }
                     case 165 -> { capturar("06-menu-retrato"); abrirConta(); }
-                    case 185 -> { capturar("07-conta-retrato"); Gdx.app.exit(); }
+                    case 185 -> { capturar("07-conta-retrato"); abrirTelaInicio();
+                        ((missaomarte.gdx.TelaInicio)getScreen()).executarAcaoMenu(missaomarte.gdx.TelaInicio.AcaoMenu.COMO_JOGAR); }
+                    case 205 -> { capturar("09-ajuda-retrato"); Gdx.graphics.setWindowedMode(640,360); }
+                    case 225 -> { capturar("10-ajuda-paisagem"); abrirTelaInicio(); }
+                    case 245 -> { capturar("11-menu-paisagem"); Gdx.app.exit(); }
                     default -> { }
                 }
             }

@@ -20,7 +20,9 @@ public class TelaInicio implements Screen {
         DIFICULDADE_MEDIO,
         DIFICULDADE_DIFICIL,
         INICIAR,
-        ABRIR_CONTA
+        ABRIR_CONTA,
+        COMO_JOGAR,
+        VOLTAR
     }
 
     private static final float LARGURA_PADRAO = 800f;
@@ -38,6 +40,8 @@ public class TelaInicio implements Screen {
     private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
     private BitmapFont font;
+    private ArteInterface arte;
+    private boolean ajudaAberta;
     private float tempoVisual;
     private boolean descartada;
     private boolean saidaSolicitada;
@@ -88,6 +92,8 @@ public class TelaInicio implements Screen {
                     aoIniciarPartida.accept(dificuldadeSelecionada);
                 }
             }
+            case COMO_JOGAR -> { ajudaAberta=true; atualizarLayoutToque(larguraTela,alturaTela); }
+            case VOLTAR -> { ajudaAberta=false; atualizarLayoutToque(larguraTela,alturaTela); }
             case ABRIR_CONTA -> {
                 if (jogo != null) {
                     jogo.abrirConta();
@@ -97,6 +103,11 @@ public class TelaInicio implements Screen {
     }
 
     public boolean processarTecla(int keycode) {
+        if (ajudaAberta && (keycode==Keys.BACK || keycode==Keys.ESCAPE || keycode==Keys.ENTER || keycode==Keys.SPACE)) {
+            executarAcaoMenu(AcaoMenu.VOLTAR);
+            return true;
+        }
+        if (keycode==Keys.H) { executarAcaoMenu(AcaoMenu.COMO_JOGAR); return true; }
         if (keycode == Keys.BACK) {
             saidaSolicitada = true;
             if (Gdx.app != null) {
@@ -156,33 +167,32 @@ public class TelaInicio implements Screen {
         this.larguraTela = largura;
         this.alturaTela = altura;
 
-        float margem = Math.max(14f, Math.min(48f, Math.min(largura, altura) * 0.05f));
-        float larguraUtil = Math.max(180f, largura - 2f * margem);
-        float larguraGrupo = Math.min(larguraUtil, 520f);
-        float xBase = altura > largura ? margem + (larguraUtil - larguraGrupo) / 2f : margem;
-        float gap = 10f;
-        float altAcao = Math.max(36f, Math.min(48f, altura * 0.10f));
-        float altDif = Math.max(34f, Math.min(44f, altura * 0.09f));
-        float yAcoes = margem;
-        float yDificuldade = yAcoes + altAcao + gap;
-        float largDif = (larguraGrupo - 2f * gap) / 3f;
-
+        float margem = margemMenu();
+        float grupo = larguraMenu();
+        float gap=10, alturaBotao=altura<520?38:46;
         painelToque.limpar();
-        painelToque.adicionar(AcaoMenu.DIFICULDADE_FACIL, "FACIL", xBase, yDificuldade, largDif, altDif,
-                dificuldadeSelecionada == Dificuldade.FACIL ? PainelToque.COR_DESTAQUE : PainelToque.COR_PADRAO);
-        painelToque.adicionar(AcaoMenu.DIFICULDADE_MEDIO, "MEDIO", xBase + largDif + gap, yDificuldade, largDif, altDif,
-                dificuldadeSelecionada == Dificuldade.MEDIO ? PainelToque.COR_DESTAQUE : PainelToque.COR_PADRAO);
-        painelToque.adicionar(AcaoMenu.DIFICULDADE_DIFICIL, "DIFICIL", xBase + (largDif + gap) * 2f, yDificuldade, largDif, altDif,
-                dificuldadeSelecionada == Dificuldade.DIFICIL ? PainelToque.COR_DESTAQUE : PainelToque.COR_PADRAO);
-
-        if (jogo != null) {
-            float largAcao = (larguraGrupo - gap) / 2f;
-            painelToque.adicionar(AcaoMenu.INICIAR, "INICIAR PARTIDA", xBase, yAcoes, largAcao, altAcao, PainelToque.COR_DESTAQUE);
-            painelToque.adicionar(AcaoMenu.ABRIR_CONTA, "CONTA / RANKING", xBase + largAcao + gap, yAcoes, largAcao, altAcao);
-        } else {
-            painelToque.adicionar(AcaoMenu.INICIAR, "INICIAR PARTIDA", xBase, yAcoes, Math.min(larguraGrupo, 240f), altAcao, PainelToque.COR_DESTAQUE);
+        if(ajudaAberta) {
+            painelToque.adicionar(AcaoMenu.VOLTAR,"VOLTAR AO HANGAR",margem,margem,grupo,alturaBotao,PainelToque.COR_DESTAQUE);
+            return;
         }
+        float yDificuldade=margem+(altura<520?132:172);
+        float largDif=(grupo-2*gap)/3;
+        float altDif=altura<520?32:40;
+        painelToque.adicionar(AcaoMenu.DIFICULDADE_FACIL,"FACIL",margem,yDificuldade,largDif,altDif,
+                dificuldadeSelecionada==Dificuldade.FACIL?PainelToque.COR_DESTAQUE:PainelToque.COR_PADRAO);
+        painelToque.adicionar(AcaoMenu.DIFICULDADE_MEDIO,"MEDIO",margem+largDif+gap,yDificuldade,largDif,altDif,
+                dificuldadeSelecionada==Dificuldade.MEDIO?PainelToque.COR_DESTAQUE:PainelToque.COR_PADRAO);
+        painelToque.adicionar(AcaoMenu.DIFICULDADE_DIFICIL,"DIFICIL",margem+2*(largDif+gap),yDificuldade,largDif,altDif,
+                dificuldadeSelecionada==Dificuldade.DIFICIL?PainelToque.COR_DESTAQUE:PainelToque.COR_PADRAO);
+        painelToque.adicionar(AcaoMenu.INICIAR,"INICIAR EXPEDICAO   >",margem,margem+alturaBotao+12,grupo,altura<520?44:58,Color.valueOf("B85B33"));
+        float secundaria=jogo!=null?(grupo-gap)/2:grupo;
+        painelToque.adicionar(AcaoMenu.COMO_JOGAR,"COMO JOGAR",margem,margem,secundaria,alturaBotao);
+        if(jogo!=null) painelToque.adicionar(AcaoMenu.ABRIR_CONTA,"CONTA / RANKING",margem+secundaria+gap,margem,secundaria,alturaBotao);
     }
+
+    private float margemMenu() { return Math.max(16,Math.min(60,Math.min(larguraTela,alturaTela)*.06f)); }
+    private float larguraMenu() { return Math.min(larguraTela-2*margemMenu(),larguraTela>=760?440:520); }
+    public boolean isAjudaAberta() { return ajudaAberta; }
 
     @Override
     public void show() {
@@ -194,8 +204,9 @@ public class TelaInicio implements Screen {
             if (spriteBatch == null) {
                 spriteBatch = new SpriteBatch();
             }
+            if (arte == null) arte = new ArteInterface();
             if (font == null) {
-                font = new BitmapFont();
+                font = ArteInterface.fonte(32);
                 font.getRegion().getTexture().setFilter(com.badlogic.gdx.graphics.Texture.TextureFilter.Linear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
                 font.setColor(Color.WHITE);
             }
@@ -220,37 +231,46 @@ public class TelaInicio implements Screen {
         shapeRenderer.updateMatrices();
         spriteBatch.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
 
-        tempoVisual += Math.min(delta, .05f);
-        VisualMarte.fundo(shapeRenderer, larguraTela, alturaTela, tempoVisual, true);
-        float x = Math.max(14, Math.min(48, Math.min(larguraTela, alturaTela)*.05f));
-        boolean compacto = larguraTela < 620 || alturaTela < 480;
-        float textoLarg = compacto ? larguraTela-2*x : larguraTela*.53f;
-        float titulo = compacto ? 2.2f : 4.4f;
-        float y = alturaTela-x;
+        tempoVisual += Math.min(delta,.05f);
+        arte.fundo(spriteBatch,shapeRenderer,larguraTela,alturaTela,tempoVisual);
+        float x=margemMenu(), w=larguraMenu();
+        boolean compacto=alturaTela<520;
+        boolean retrato=alturaTela>larguraTela;
         spriteBatch.begin();
-        VisualMarte.texto(spriteBatch,font,"EXPEDICAO  /  ARES-07",x,y,textoLarg,1,VisualMarte.MENTA);
-        y -= compacto ? 42 : 70;
-        VisualMarte.texto(spriteBatch,font,"MISSAO\nMARTE",x,y,textoLarg,titulo,VisualMarte.TEXTO);
-        y -= compacto ? 90 : 165;
-        VisualMarte.texto(spriteBatch,font,"Ninguem fica para tras.",x,y,textoLarg,compacto?1.1f:1.6f,VisualMarte.LARANJA);
-        y -= compacto ? 34 : 50;
-        if (alturaTela >= 480) {
-            VisualMarte.texto(spriteBatch,font,
-                    "Pilote entre perigos em movimento. Resgate os astronautas e leve todos de volta a base.",
-                    x,y,textoLarg,compacto?1:1.2f,VisualMarte.SUAVE);
+        ArteInterface.texto(spriteBatch,font,"ARES / OPERACOES DE RESGATE",x,alturaTela-x,w,11,VisualMarte.MENTA);
+        if(ajudaAberta) {
+            ArteInterface.texto(spriteBatch,arte.titulo,"NINGUEM FICA\nPARA TRAS.",x,alturaTela-x-42,w,compacto?24:32,VisualMarte.TEXTO);
+            float y=alturaTela-x-(compacto?115:150);
+            float passo=Math.min(95,(y-100)/3);
+            String[] titulos={"01   LOCALIZE","02   EMBARQUE","03   RETORNE"};
+            String[] textos={"WASD, setas ou direcional para pilotar. A mira verde indica o alvo mais proximo.",
+                    "Pare na casa do astronauta e use Espaco ou EMBARCAR. Cabem dois na nave.",
+                    "Volte ao H central para entregar. Evite os perigos: eles avancam a cada turno."};
+            for(int i=0;i<3;i++) {
+                ArteInterface.texto(spriteBatch,font,titulos[i],x,y-i*passo,w,13,VisualMarte.LARANJA);
+                ArteInterface.texto(spriteBatch,font,textos[i],x,y-i*passo-24,w,compacto?10:13,VisualMarte.TEXTO);
+            }
+        } else {
+            String titulo=compacto?"MISSAO MARTE":"MISSAO\nMARTE";
+            ArteInterface.texto(spriteBatch,arte.titulo,titulo,x,alturaTela-x-(compacto?34:54),w,
+                    compacto?28:retrato?34:60,VisualMarte.TEXTO);
+            float subtituloY=alturaTela-x-(compacto?80:retrato?156:216);
+            ArteInterface.texto(spriteBatch,font,"O proximo sinal pode ser o ultimo.",x,subtituloY,w,compacto?12:15,VisualMarte.LARANJA);
+            if(!retrato && alturaTela>=650)
+                ArteInterface.texto(spriteBatch,font,"Uma nave. Cinco astronautas.\nTraga sua equipe de volta para casa.",x,subtituloY-38,w,15,VisualMarte.SUAVE);
+            float yDif=painelToque.buscarBotao(AcaoMenu.DIFICULDADE_FACIL).orElseThrow().getY();
+            ArteInterface.texto(spriteBatch,font,"PREPARAR EXPEDICAO",x,yDif+(compacto?54:66),w,11,VisualMarte.MENTA);
+            String descricao=switch(dificuldadeSelecionada) {
+                case FACIL -> "mais margem para explorar";
+                case MEDIO -> "cada movimento conta";
+                case DIFICIL -> "planeje cada resgate";
+            };
+            ArteInterface.texto(spriteBatch,font,dificuldadeSelecionada.getPontosIniciais()+" pontos / "+descricao,x,yDif-14,w,compacto?10:12,VisualMarte.SUAVE);
+            if(!retrato && larguraTela>900)
+                ArteInterface.texto(spriteBatch,font,"NAVE DE RESGATE / ARES-07\nPRONTA PARA LANCAMENTO",larguraTela*.66f,64,larguraTela*.29f,11,VisualMarte.TEXTO);
         }
-        float instrucoesY = Math.min(y-80, compacto ? 240 : 280);
-        if (instrucoesY > 175) {
-            VisualMarte.texto(spriteBatch,font,"01  ENCONTRE   >   02  EMBARQUE   >   03  RETORNE",
-                    x,instrucoesY,textoLarg,compacto?.8f:1,VisualMarte.MENTA);
-            VisualMarte.texto(spriteBatch,font,"WASD / Setas: pilotar   |   Espaco: embarcar\nP: pausar   |   Capacidade: 2 astronautas",
-                    x,instrucoesY-32,textoLarg,1,VisualMarte.SUAVE);
-        }
-        VisualMarte.texto(spriteBatch,font,"DIFICULDADE  /  " + dificuldadeSelecionada + "  /  "
-                + dificuldadeSelecionada.getPontosIniciais() + " PTS",x,x+128,textoLarg,.9f,VisualMarte.LARANJA);
         spriteBatch.end();
-
-        painelToque.desenhar(shapeRenderer, spriteBatch, font);
+        painelToque.desenhar(shapeRenderer,spriteBatch,font);
     }
 
     @Override
@@ -274,6 +294,7 @@ public class TelaInicio implements Screen {
     @Override
     public void dispose() {
         descartada = true;
+        if(arte!=null) { arte.dispose(); arte=null; }
         limparInputProcessor();
         if (shapeRenderer != null) {
             shapeRenderer.dispose();

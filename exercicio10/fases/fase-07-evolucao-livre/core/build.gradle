@@ -1,0 +1,14 @@
+dependencies {
+    api "com.badlogicgames.gdx:gdx:$gdxVersion"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testImplementation "com.badlogicgames.gdx:gdx-backend-headless:$gdxVersion"
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+    testRuntimeOnly "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    // Os testes herdados de telas podem gravar ranking; isolar dos dados de jogo.
+    workingDir = layout.buildDirectory.dir('ambiente-testes').get().asFile
+    doFirst { workingDir.mkdirs() }
+}

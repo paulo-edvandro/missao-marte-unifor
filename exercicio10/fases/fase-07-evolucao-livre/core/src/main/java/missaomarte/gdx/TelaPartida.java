@@ -96,6 +96,7 @@ public class TelaPartida implements Screen {
     private SpriteBatch spriteBatch;
     private BitmapFont font;
     private float tempoVisual;
+    private float tempoAviso;
     private float naveVisualX = Float.NaN;
     private float naveVisualY = Float.NaN;
     private float anguloNave;
@@ -138,23 +139,21 @@ public class TelaPartida implements Screen {
         this.aoEncerrarPartida = aoEncerrarPartida;
         this.feedback = new FeedbackPartida(sessao, audio);
         this.descartarAudioNoDispose = descartarAudioNoDispose;
-        this.controleTeclado = new ControleTeclado(this::encaminharAcao);
+        this.controleTeclado = new ControleTeclado(this::receberComandoDoJogador);
         this.painelToque = new PainelToque<>();
-        this.controleToque = new ControleToque<>(this.painelToque, this::encaminharAcao, () -> this.alturaTela);
+        this.controleToque = new ControleToque<>(this.painelToque, this::receberComandoDoJogador, () -> this.alturaTela);
         this.painelPausa = new PainelToque<>();
         this.controleToquePausa = new ControleToque<>(this.painelPausa, this::executarAcaoPausa, () -> this.alturaTela);
         this.controleCicloDeVida = new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
-                if (keycode == Input.Keys.BACK || keycode == Input.Keys.P) {
+                if (keycode == Input.Keys.BACK || keycode == Input.Keys.P || keycode == Input.Keys.ESCAPE) {
                     alternarPausa();
                     return true;
                 }
                 if (pausada) {
                     if (keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) {
                         retomar();
-                    } else if (keycode == Input.Keys.ESCAPE) {
-                        executarAcaoPausa(AcaoPausa.ABANDONAR);
                     }
                     return true;
                 }
@@ -172,6 +171,14 @@ public class TelaPartida implements Screen {
         };
         this.entradaCombinada = new InputMultiplexer(this.controleCicloDeVida, this.controleTeclado, this.controleToque);
         atualizarLayoutToque(this.larguraTela, this.alturaTela);
+    }
+
+    private void receberComandoDoJogador(Acao acao) {
+        if (acao == Acao.ABANDONAR) {
+            pausar();
+            return;
+        }
+        encaminharAcao(acao);
     }
 
     private void executarAcaoPausa(AcaoPausa acao) {
@@ -221,6 +228,7 @@ public class TelaPartida implements Screen {
         feedback.registrarAntesDaAcao();
         sessao.executar(acao);
         feedback.reagirAposAcao();
+        tempoAviso = sessao.getAviso() == Aviso.NENHUM ? 0 : 2.5f;
         verificarEncerramento();
     }
 
@@ -335,6 +343,7 @@ public class TelaPartida implements Screen {
     public void render(float delta) {
         if (!pausada) {
             feedback.atualizar(delta);
+            tempoAviso = Math.max(0, tempoAviso-delta);
             tempoVisual += Math.min(delta, .05f);
             Nave alvo = sessao.getMissao().getNave();
             if (Float.isNaN(naveVisualX)) { naveVisualX = alvo.getX(); naveVisualY = alvo.getY(); }
@@ -452,18 +461,25 @@ public class TelaPartida implements Screen {
         float centroY = altura / 2f;
 
         painelPausa.limpar();
-        painelPausa.adicionar(AcaoPausa.RETOMAR, "RETOMAR PARTIDA", xBtn, centroY - 12f, largBtn, altBtn, PainelToque.COR_DESTAQUE);
-        painelPausa.adicionar(AcaoPausa.ABANDONAR, "ABANDONAR MISSAO", xBtn, centroY - 12f - altBtn - gap, largBtn, altBtn, PainelToque.COR_PERIGO);
+        painelPausa.adicionar(AcaoPausa.RETOMAR, "RETOMAR PARTIDA", xBtn, centroY - 82f, largBtn, altBtn, PainelToque.COR_DESTAQUE);
+        painelPausa.adicionar(AcaoPausa.ABANDONAR, "ABANDONAR MISSAO", xBtn, centroY - 82f - altBtn - gap, largBtn, altBtn, PainelToque.COR_PERIGO);
     }
 
     private void desenharSobreposicaoPausa() {
         float largCaixa = Math.min(320f, larguraTela - 24f);
-        float altCaixa = 190f;
+        float altCaixa = Math.min(350f, alturaTela-24f);
         float caixaX = (larguraTela - largCaixa) / 2f;
         float caixaY = (alturaTela - altCaixa) / 2f - 10f;
 
+        Gdx.gl.glEnable(com.badlogic.gdx.graphics.GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(com.badlogic.gdx.graphics.GL20.GL_SRC_ALPHA, com.badlogic.gdx.graphics.GL20.GL_ONE_MINUS_SRC_ALPHA);
         shapeRenderer.begin(ShapeType.Filled);
-        shapeRenderer.setColor(0.06f, 0.08f, 0.16f, 0.94f);
+        shapeRenderer.setColor(0, 0, 0, .72f);
+        shapeRenderer.rect(0, 0, larguraTela, alturaTela);
+        shapeRenderer.end();
+        Gdx.gl.glDisable(com.badlogic.gdx.graphics.GL20.GL_BLEND);
+        shapeRenderer.begin(ShapeType.Filled);
+        shapeRenderer.setColor(0.06f, 0.08f, 0.16f, 1f);
         shapeRenderer.rect(caixaX, caixaY, largCaixa, altCaixa);
         shapeRenderer.end();
 
@@ -475,6 +491,8 @@ public class TelaPartida implements Screen {
         spriteBatch.begin();
         font.setColor(1.0f, 0.92f, 0.40f, 1.0f);
         font.draw(spriteBatch, "PARTIDA PAUSADA", caixaX, caixaY + altCaixa - 18f, largCaixa, Align.center, false);
+        VisualMarte.texto(spriteBatch,font,"COMO RESGATAR",caixaX+20,caixaY+altCaixa-55,largCaixa-40,.9f,VisualMarte.MENTA);
+        VisualMarte.texto(spriteBatch,font,"1. Va ate um sinal dourado.\n2. Espaco ou EMBARCAR recolhe.\n3. Volte ao H central para entregar.\n\nWASD / setas / D-pad: pilotar\nP / Esc: retomar a expedicao",caixaX+20,caixaY+altCaixa-80,largCaixa-40,.9f,VisualMarte.TEXTO);
         font.setColor(Color.WHITE);
         spriteBatch.end();
 
@@ -507,7 +525,7 @@ public class TelaPartida implements Screen {
         painelToque.adicionar(Acao.ESQUERDA, "<", dpadX, dpadY + btnTam + gapBtn, btnTam, btnTam);
         painelToque.adicionar(Acao.DIREITA, ">", dpadX + (btnTam + gapBtn) * 2f, dpadY + btnTam + gapBtn, btnTam, btnTam);
         painelToque.adicionar(Acao.EMBARCAR, "EMBARCAR", acaoX, acaoBaseY + acaoAlt + gapBtn, acaoLarg, acaoAlt, PainelToque.COR_DESTAQUE);
-        painelToque.adicionar(Acao.ABANDONAR, "SAIR", acaoX, acaoBaseY, acaoLarg, acaoAlt, PainelToque.COR_PERIGO);
+        painelToque.adicionar(Acao.ABANDONAR, "PAUSAR", acaoX, acaoBaseY, acaoLarg, acaoAlt, PainelToque.COR_PADRAO);
     }
 
     private void desenharMolduras(float origemX, float origemY, float tamanhoGrade,
@@ -565,6 +583,18 @@ public class TelaPartida implements Screen {
             float py=paraTelaY(passageiro.getY(),limite,origemY,tamanhoCelula)+tamanhoCelula/2;
             float raio=tamanhoCelula*(.37f+.04f*(float)Math.sin(tempoVisual*3));
             shapeRenderer.circle(px,py,raio,32);
+        }
+        Passageiro alvo = passageiroMaisProximo();
+        if (precisaRetornar() || alvo != null) {
+            float ax=paraTelaX(precisaRetornar()?0:alvo.getX(),limite,origemX,tamanhoCelula)+2;
+            float ay=paraTelaY(precisaRetornar()?0:alvo.getY(),limite,origemY,tamanhoCelula)+2;
+            float lado=tamanhoCelula-4, canto=lado*.23f;
+            shapeRenderer.setColor(VisualMarte.MENTA);
+            for(int i=0;i<2;i++) for(int j=0;j<2;j++) {
+                float cx=ax+i*lado, cy=ay+j*lado;
+                shapeRenderer.line(cx,cy,cx+(i==0?canto:-canto),cy);
+                shapeRenderer.line(cx,cy,cx,cy+(j==0?canto:-canto));
+            }
         }
         shapeRenderer.end();
         spriteBatch.begin();
@@ -638,18 +668,32 @@ public class TelaPartida implements Screen {
         shapeRenderer.end();
     }
 
-    /** Dica contextual calculada a partir do mesmo estado usado pelas regras de resgate. */
+    private boolean precisaRetornar() {
+        Missao m=sessao.getMissao();
+        return m.getABordo() >= m.getNave().getCapacidade() || (m.getPassageiros().isEmpty() && m.getABordo()>0);
+    }
+
+    private Passageiro passageiroMaisProximo() {
+        Missao m=sessao.getMissao();
+        Nave n=m.getNave();
+        Passageiro alvo=null;
+        int distancia=Integer.MAX_VALUE;
+        for(Passageiro p:m.getPassageiros()) {
+            int atual=Math.abs(p.getX()-n.getX())+Math.abs(p.getY()-n.getY());
+            if(atual<distancia) { distancia=atual; alvo=p; }
+        }
+        return alvo;
+    }
+
+    /** Dica contextual usa o mesmo alvo destacado no mapa. Distancia sem prever perigos. */
     public String objetivoAtual() {
-        Missao m = sessao.getMissao();
-        Nave n = m.getNave();
-        if (m.getABordo() >= n.getCapacidade() || (m.getPassageiros().isEmpty() && m.getABordo()>0))
-            return "Volte a base: " + (Math.abs(n.getX()) + Math.abs(n.getY())) + " passos para desembarcar.";
-        for (Passageiro p : m.getPassageiros())
-            if (p.getX()==n.getX() && p.getY()==n.getY()) return "Astronauta localizado! Espaco ou EMBARCAR.";
-        int distancia = Integer.MAX_VALUE;
-        for (Passageiro p : m.getPassageiros())
-            distancia = Math.min(distancia, Math.abs(p.getX()-n.getX()) + Math.abs(p.getY()-n.getY()));
-        if (distancia == Integer.MAX_VALUE) return "Resgate concluido.";
+        Nave n=sessao.getMissao().getNave();
+        if(precisaRetornar())
+            return "Volte a base: " + (Math.abs(n.getX())+Math.abs(n.getY())) + " passos para desembarcar.";
+        Passageiro alvo=passageiroMaisProximo();
+        if(alvo==null) return "Resgate concluido.";
+        int distancia=Math.abs(alvo.getX()-n.getX())+Math.abs(alvo.getY()-n.getY());
+        if(distancia==0) return "Astronauta localizado! Espaco ou EMBARCAR.";
         return "Encontre o sinal mais proximo: " + distancia + " passo(s).";
     }
 
@@ -675,7 +719,7 @@ public class TelaPartida implements Screen {
             VisualMarte.texto(spriteBatch,font,"RESGATES "+missao.getEntregues()+"/"+missao.getTotal()
                     +"   |   VIDAS "+nave.getVidas()+"   |   "+sessao.getPontos()+" PTS",x,y-23,w,.85f,VisualMarte.TEXTO);
             VisualMarte.texto(spriteBatch,font,"A bordo "+missao.getABordo()+"/"+nave.getCapacidade()+"  |  "+sessao.getMovimentos()+" turnos",x,y-42,w,.85f,VisualMarte.LARANJA);
-            VisualMarte.texto(spriteBatch,font,objetivoAtual(),x,y-60,w,.8f,VisualMarte.SUAVE);
+            VisualMarte.texto(spriteBatch,font,tempoAviso>0?descreverAviso(sessao.getAviso()):objetivoAtual(),x,y-60,w,.8f,tempoAviso>0?corParaAviso(sessao.getAviso()):VisualMarte.SUAVE);
         } else {
             VisualMarte.texto(spriteBatch,font,"TRAGA TODOS\nPARA CASA.",x,y-40,w,1.65f,VisualMarte.TEXTO);
             VisualMarte.texto(spriteBatch,font,missao.getEntregues()+" / "+missao.getTotal()+"  ASTRONAUTAS SALVOS",x,y-100,w,1,VisualMarte.MENTA);
@@ -689,7 +733,7 @@ public class TelaPartida implements Screen {
                 VisualMarte.texto(spriteBatch,font,"Perigos avancam "+sessao.getPassosDosPerigos()+" passo(s) por turno.\nPlaneje sua rota antes de mover.",x,y-395,w,.9f,VisualMarte.SUAVE);
             }
             if(areaHud.height>510)
-                VisualMarte.texto(spriteBatch,font,"WASD / SETAS  Pilotar\nESPACO  Embarcar    P  Pausar",x,areaHud.y+52,w,.9f,VisualMarte.MENTA);
+                VisualMarte.texto(spriteBatch,font,"Mira verde: alvo sugerido\nWASD / SETAS  Pilotar\nESPACO  Embarcar    P / Esc  Pausar",x,areaHud.y+52,w,.9f,VisualMarte.MENTA);
         }
         spriteBatch.end();
     }

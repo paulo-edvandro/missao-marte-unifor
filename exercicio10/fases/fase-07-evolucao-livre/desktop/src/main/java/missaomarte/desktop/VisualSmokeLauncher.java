@@ -36,6 +36,9 @@ public final class VisualSmokeLauncher {
                     case 80 -> ((TelaPartida)getScreen()).pausar();
                     case 90 -> { capturar("03-pausa"); ((TelaPartida)getScreen()).retomar(); }
                     case 100 -> Gdx.graphics.setWindowedMode(320,640);
+                    case 110 -> ((TelaPartida)getScreen()).pausar();
+                    case 115 -> capturar("08-pausa-retrato");
+                    case 120 -> ((TelaPartida)getScreen()).retomar();
                     case 125 -> { capturar("04-partida-retrato"); ((TelaPartida)getScreen()).encaminharAcao(Acao.ABANDONAR); }
                     case 145 -> { capturar("05-resultado-retrato"); abrirTelaInicio(); }
                     case 165 -> { capturar("06-menu-retrato"); abrirConta(); }

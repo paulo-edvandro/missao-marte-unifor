@@ -60,8 +60,8 @@ Para gerar capturas reais do framebuffer e exercitar as telas em 1200x720 e
 java -cp "desktop/build/install/desktop/lib/*" missaomarte.desktop.VisualSmokeLauncher "C:/temp/marte-capturas"
 ```
 
-Validacao local desta evolucao: 109 testes, 108 aprovados, 1 teste opcional de API
-ignorado; distribuicao desktop gerada; sete capturas de menu, partida, pausa,
+Validacao local desta evolucao: 111 testes, 110 aprovados, 1 teste opcional de API
+ignorado; distribuicao desktop gerada; oito capturas de menu, partida, pausa,
 resultado e conta inspecionadas. O formato retrato foi exercitado no backend
 desktop, e nao equivale a teste em aparelho Android. O SDK Android nao esta
 instalado neste computador; o workflow do PR realiza o build e smoke no emulador.
@@ -82,3 +82,12 @@ Nao cole o conteudo do `.bat`/`.cmd` no PowerShell ou Git Bash: comandos como
 O objetivo contextual agora mostra a distancia em celulas ao astronauta mais
 proximo, ou a base quando a cabine esta cheia ou nao ha mais astronautas fora.
 A distancia nao considera a movimentacao futura dos perigos e nao promete uma rota segura.
+
+
+### Pausa e orientacao no mapa
+
+O botao **PAUSAR**, P ou Esc abre as instrucoes de resgate e permite retomar.
+Q tambem abre essa tela; abandonar exige tocar/clicar em **ABANDONAR MISSAO**.
+Assim, um toque no painel ou uma tecla acidental nao encerra o progresso.
+A mira verde destaca o astronauta mais proximo ou a base quando e hora de entregar.
+No formato retrato, avisos de embarque, entrega e colisao permanecem por 2,5 segundos.

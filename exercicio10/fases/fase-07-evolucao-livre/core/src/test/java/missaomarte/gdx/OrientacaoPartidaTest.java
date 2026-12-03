@@ -40,6 +40,23 @@ class OrientacaoPartidaTest {
         tela.dispose();
     }
 
+    @Test void escapeEQProtegemContraAbandonoAcidental() {
+        Missao m=new Missao(new Nave(2),5);
+        m.adicionarPassageiro(new Passageiro("Ana",3,0,10));
+        SessaoPartida sessao=new SessaoPartida(m,Dificuldade.FACIL,new Random(0));
+        TelaPartida tela=new TelaPartida(sessao,new AudioSilencioso());
+        tela.getEntradaCombinada().keyDown(Keys.ESCAPE);
+        assertTrue(tela.isPausada());
+        tela.getEntradaCombinada().keyDown(Keys.ESCAPE);
+        assertFalse(tela.isPausada());
+        tela.getEntradaCombinada().keyDown(Keys.Q);
+        tela.getEntradaCombinada().keyDown(Keys.Q);
+        assertTrue(tela.isPausada());
+        assertEquals(missaomarte.aplicacao.Situacao.EM_ANDAMENTO,sessao.getSituacao());
+        assertEquals(0,sessao.getMovimentos());
+        tela.dispose();
+    }
+
     @Test void pPausaSemGastarTurnoEBloqueiaMovimentoAteRetomar() {
         Missao m = new Missao(new Nave(2), 5);
         m.adicionarPassageiro(new Passageiro("Ana", 3, 0, 10));

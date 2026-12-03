@@ -146,6 +146,10 @@ class ControleToqueTest {
         TelaPartida segundaPartida = assertInstanceOf(TelaPartida.class, jogo.getScreen());
         assertTrue(tocarBotao(segundaPartida.getPainelToque(), segundaPartida.getControleToque(), Acao.ABANDONAR, 600f));
 
+        assertTrue(segundaPartida.isPausada());
+        assertEquals(Situacao.EM_ANDAMENTO, segundaPartida.getSessao().getSituacao());
+        assertTrue(tocarBotao(segundaPartida.getPainelPausa(), segundaPartida.getControleToquePausa(), TelaPartida.AcaoPausa.ABANDONAR, 600f));
+
         TelaFimPartida fimAbandono = assertInstanceOf(TelaFimPartida.class, jogo.getScreen());
         assertEquals(Situacao.ABANDONO, fimAbandono.getSessao().getSituacao());
 

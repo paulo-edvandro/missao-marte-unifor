@@ -1,14 +1,18 @@
 package missaomarte.aplicacao;
 
+import java.util.List;
 import java.util.Random;
 import missaomarte.dominio.Dificuldade;
 import missaomarte.dominio.Missao;
 import missaomarte.dominio.Passageiro;
+import missaomarte.dominio.Perigo;
 import missaomarte.dominio.RitmoDosPerigos;
 import missaomarte.dominio.RitmoProgressivo;
 
 public class SessaoPartida {
     public static final float INTERVALO_PERIGOS_PADRAO = 1.0f;
+    public static final float INTERVALO_DISPARO_PADRAO = 1.4f;
+    public static final float VELOCIDADE_PROJETIL_PADRAO = 3.2f;
 
     private final Missao missao;
     private final Dificuldade dificuldade;
@@ -19,6 +23,8 @@ public class SessaoPartida {
     private final long inicioMillis;
     private Long fimMillis;
     private float acumuladorPerigos;
+    private float acumuladorDisparo;
+    private int indicePerigoAtirador;
     private int pontos;
     private int movimentos;
     private int turnos;
@@ -135,15 +141,45 @@ public class SessaoPartida {
                 || deltaSegundos <= 0f) {
             return false;
         }
+        boolean houveEvento = false;
+        if (missao.atualizarProjeteis(deltaSegundos)) {
+            aplicarDanoColisao();
+            houveEvento = true;
+        }
+        if (situacao != Situacao.EM_ANDAMENTO) {
+            return houveEvento;
+        }
         acumuladorPerigos += deltaSegundos;
-        boolean houveTick = false;
         while (acumuladorPerigos >= intervaloPerigosSegundos && situacao == Situacao.EM_ANDAMENTO) {
             acumuladorPerigos -= intervaloPerigosSegundos;
-            houveTick = true;
+            houveEvento = true;
             missao.moverPerigos(sorteio, ritmo.passos(turnos));
             verificarColisao();
         }
-        return houveTick;
+        if (dificuldade.inimigosAtiram() && situacao == Situacao.EM_ANDAMENTO) {
+            acumuladorDisparo += deltaSegundos;
+            while (acumuladorDisparo >= INTERVALO_DISPARO_PADRAO && situacao == Situacao.EM_ANDAMENTO) {
+                acumuladorDisparo -= INTERVALO_DISPARO_PADRAO;
+                dispararProximoPerigo();
+            }
+        }
+        return houveEvento;
+    }
+
+    private void dispararProximoPerigo() {
+        List<Perigo> perigos = missao.getPerigos();
+        int total = perigos.size();
+        if (total == 0) {
+            return;
+        }
+        for (int tentativa = 0; tentativa < total; tentativa++) {
+            int idx = (indicePerigoAtirador + tentativa) % total;
+            if (missao.dispararProjetil(perigos.get(idx), VELOCIDADE_PROJETIL_PADRAO)) {
+                indicePerigoAtirador = (idx + 1) % total;
+                return;
+            }
+        }
+        indicePerigoAtirador = (indicePerigoAtirador + 1) % total;
     }
 
     public void executar(Acao acao) {
@@ -182,11 +218,15 @@ public class SessaoPartida {
 
     private void verificarColisao() {
         if (missao.colidiu()) {
-            missao.getNave().perderVida();
-            aviso = Aviso.COLISAO;
-            if (missao.getNave().getVidas() == 0) {
-                encerrar(Situacao.DERROTA);
-            }
+            aplicarDanoColisao();
+        }
+    }
+
+    private void aplicarDanoColisao() {
+        missao.getNave().perderVida();
+        aviso = Aviso.COLISAO;
+        if (missao.getNave().getVidas() == 0) {
+            encerrar(Situacao.DERROTA);
         }
     }
 

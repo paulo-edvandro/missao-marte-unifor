@@ -16,6 +16,9 @@ final class VisualMarte {
     static final Color COR_ASTRONAUTA = Color.valueOf("FFD84D");
     static final Color COR_ENGENHEIRO = Color.valueOf("3ED0F5");
     static final Color COR_PROFESSOR = Color.valueOf("C49BFF");
+    static final Color PROJETIL_HALO = Color.valueOf("FF389C");
+    static final Color PROJETIL_RASTRO = Color.valueOf("FF7A2F");
+    static final Color PROJETIL_NUCLEO = Color.valueOf("FFF6D6");
 
     private VisualMarte() {}
 

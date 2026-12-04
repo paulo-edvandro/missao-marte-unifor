@@ -26,6 +26,7 @@ import missaomarte.dominio.Missao;
 import missaomarte.dominio.Nave;
 import missaomarte.dominio.Passageiro;
 import missaomarte.dominio.Perigo;
+import missaomarte.dominio.Projetil;
 import missaomarte.dominio.TipoPassageiro;
 import missaomarte.gdx.FeedbackPartida.TipoEfeitoVisual;
 
@@ -430,6 +431,7 @@ public class TelaPartida implements Screen {
 
         desenharMolduras(origemX, origemY, tamanhoGrade, areaHud, areaControles);
         desenharTabuleiroComSprites(missao, limite, totalCelulas, origemX, origemY, tamanhoCelula);
+        desenharProjeteis(missao, limite, origemX, origemY, tamanhoGrade, tamanhoCelula);
         desenharEfeitoVisualTabuleiro(origemX, origemY, tamanhoGrade);
         desenharHudTexto(missao, areaHud, layoutAtual.isRetrato());
         painelToque.desenhar(shapeRenderer, spriteBatch, font);
@@ -716,6 +718,71 @@ public class TelaPartida implements Screen {
         spriteBatch.end();
     }
 
+    private void desenharProjeteis(Missao missao, int limite, float origemX, float origemY,
+                                   float tamanhoGrade, float tamanhoCelula) {
+        if (missao.getProjeteis().isEmpty()) {
+            return;
+        }
+        float maxX = origemX + tamanhoGrade;
+        float maxY = origemY + tamanhoGrade;
+
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        shapeRenderer.begin(ShapeType.Filled);
+
+        for (Projetil projetil : missao.getProjeteis()) {
+            float px = origemX + (projetil.getX() + limite + 0.5f) * tamanhoCelula;
+            float py = origemY + (limite - projetil.getY() + 0.5f) * tamanhoCelula;
+            if (px < origemX || px > maxX || py < origemY || py > maxY) {
+                continue;
+            }
+
+            float dirTelaX = projetil.getVx();
+            float dirTelaY = -projetil.getVy();
+            float norma = (float) Math.hypot(dirTelaX, dirTelaY);
+            if (norma > 1e-4f) {
+                float ux = dirTelaX / norma;
+                float uy = dirTelaY / norma;
+                for (int passo = 3; passo >= 1; passo--) {
+                    float rx = px - ux * tamanhoCelula * 0.14f * passo;
+                    float ry = py - uy * tamanhoCelula * 0.14f * passo;
+                    float raioRastro = Math.max(1.5f, tamanhoCelula * (0.14f - 0.025f * passo));
+                    if (rx - raioRastro >= origemX && rx + raioRastro <= maxX
+                            && ry - raioRastro >= origemY && ry + raioRastro <= maxY) {
+                        float alpha = 0.62f - 0.15f * passo;
+                        shapeRenderer.setColor(
+                                VisualMarte.PROJETIL_RASTRO.r,
+                                VisualMarte.PROJETIL_RASTRO.g,
+                                VisualMarte.PROJETIL_RASTRO.b,
+                                alpha);
+                        shapeRenderer.circle(rx, ry, raioRastro, 14);
+                    }
+                }
+            }
+
+            float margemBorda = Math.min(Math.min(px - origemX, maxX - px), Math.min(py - origemY, maxY - py));
+            float raioHalo = Math.min(margemBorda, Math.max(3f, tamanhoCelula * 0.24f));
+            float raioMedio = Math.min(margemBorda, Math.max(2.2f, tamanhoCelula * 0.14f));
+            float raioNucleo = Math.min(margemBorda, Math.max(1.5f, tamanhoCelula * 0.08f));
+
+            if (raioHalo > 0.5f) {
+                shapeRenderer.setColor(VisualMarte.PROJETIL_HALO.r, VisualMarte.PROJETIL_HALO.g, VisualMarte.PROJETIL_HALO.b, 0.36f);
+                shapeRenderer.circle(px, py, raioHalo, 18);
+            }
+            if (raioMedio > 0.5f) {
+                shapeRenderer.setColor(VisualMarte.PROJETIL_HALO.r, VisualMarte.PROJETIL_HALO.g, VisualMarte.PROJETIL_HALO.b, 0.88f);
+                shapeRenderer.circle(px, py, raioMedio, 16);
+            }
+            if (raioNucleo > 0.5f) {
+                shapeRenderer.setColor(VisualMarte.PROJETIL_NUCLEO.r, VisualMarte.PROJETIL_NUCLEO.g, VisualMarte.PROJETIL_NUCLEO.b, 1.0f);
+                shapeRenderer.circle(px, py, raioNucleo, 12);
+            }
+        }
+
+        shapeRenderer.end();
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+    }
+
     private void desenharPiso(Texture texTerreno, float origemX, float origemY, int totalCelulas,
                               float tamanhoCelula) {
         for (int i=0;i<totalCelulas;i++) for (int j=0;j<totalCelulas;j++) {
@@ -871,7 +938,10 @@ public class TelaPartida implements Screen {
             VisualMarte.texto(spriteBatch,font,objetivoAtual(),x,y-270,w,.98f,VisualMarte.TEXTO);
             if (areaHud.height >= 450f) {
                 VisualMarte.texto(spriteBatch,font,descreverAviso(sessao.getAviso()),x,y-318,w,.95f,corParaAviso(sessao.getAviso()));
-                VisualMarte.texto(spriteBatch,font,"Perigos avancam "+sessao.getPassosDosPerigos()+" passo(s) em tempo real.\nNao fique parado na rota deles.",x,y-342,w,.88f,VisualMarte.SUAVE);
+                String textoPerigos = sessao.getDificuldade().inimigosAtiram()
+                        ? "Perigos avancam "+sessao.getPassosDosPerigos()+" passo(s) e disparam.\nA Base (H) protege contra tiros."
+                        : "Perigos avancam "+sessao.getPassosDosPerigos()+" passo(s) em tempo real.\nNao fique parado na rota deles.";
+                VisualMarte.texto(spriteBatch,font,textoPerigos,x,y-342,w,.88f,VisualMarte.SUAVE);
                 desenharLegendaVertical(missao, x, y - 384f, w);
             } else {
                 desenharLegendaHorizontal(missao, x, areaHud.y + 10f, w, 16f, true);

@@ -78,6 +78,24 @@ public class FeedbackPartida {
         sincronizarEstadoAnterior();
     }
 
+    public boolean reagirAposTick() {
+        Situacao situacao = sessao.getSituacao();
+        int vidasAtuais = sessao.getMissao().getNave().getVidas();
+
+        boolean houveColisao = vidasAtuais < vidasAnteriores;
+        if (houveColisao) {
+            ativarEfeito(TipoEfeitoVisual.COLISAO, DURACAO_EFEITO_COLISAO);
+            audio.tocarColisao();
+        }
+
+        if (situacaoAnterior == Situacao.EM_ANDAMENTO && situacao == Situacao.DERROTA) {
+            audio.tocarDerrota();
+        }
+
+        sincronizarEstadoAnterior();
+        return houveColisao;
+    }
+
     private void ativarEfeito(TipoEfeitoVisual tipo, float duracao) {
         this.efeitoAtual = tipo;
         this.duracaoTotalEfeito = duracao;

@@ -8,13 +8,17 @@ import missaomarte.dominio.RitmoDosPerigos;
 import missaomarte.dominio.RitmoProgressivo;
 
 public class SessaoPartida {
+    public static final float INTERVALO_PERIGOS_PADRAO = 1.0f;
+
     private final Missao missao;
     private final Dificuldade dificuldade;
     private final Random sorteio;
     private final Relogio relogio;
     private final RitmoDosPerigos ritmo;
+    private final float intervaloPerigosSegundos;
     private final long inicioMillis;
     private Long fimMillis;
+    private float acumuladorPerigos;
     private int pontos;
     private int movimentos;
     private int turnos;
@@ -30,12 +34,18 @@ public class SessaoPartida {
     }
 
     public SessaoPartida(Missao missao, Dificuldade dificuldade, Random sorteio, Relogio relogio, RitmoDosPerigos ritmo) {
+        this(missao, dificuldade, sorteio, relogio, ritmo, INTERVALO_PERIGOS_PADRAO);
+    }
+
+    public SessaoPartida(Missao missao, Dificuldade dificuldade, Random sorteio, Relogio relogio,
+                         RitmoDosPerigos ritmo, float intervaloPerigosSegundos) {
         this(missao,
                 dificuldade != null ? dificuldade : Dificuldade.MEDIO,
                 (dificuldade != null ? dificuldade : Dificuldade.MEDIO).getPontosIniciais(),
                 sorteio,
                 relogio,
-                ritmo);
+                ritmo,
+                intervaloPerigosSegundos);
     }
 
     public SessaoPartida(Missao missao, int pontosIniciais, Random sorteio) {
@@ -47,17 +57,25 @@ public class SessaoPartida {
     }
 
     public SessaoPartida(Missao missao, int pontosIniciais, Random sorteio, Relogio relogio, RitmoDosPerigos ritmo) {
-        this(missao, resolverDificuldade(pontosIniciais), pontosIniciais, sorteio, relogio, ritmo);
+        this(missao, pontosIniciais, sorteio, relogio, ritmo, INTERVALO_PERIGOS_PADRAO);
+    }
+
+    public SessaoPartida(Missao missao, int pontosIniciais, Random sorteio, Relogio relogio,
+                         RitmoDosPerigos ritmo, float intervaloPerigosSegundos) {
+        this(missao, resolverDificuldade(pontosIniciais), pontosIniciais, sorteio, relogio, ritmo, intervaloPerigosSegundos);
     }
 
     private SessaoPartida(Missao missao, Dificuldade dificuldade, int pontosIniciais, Random sorteio,
-                          Relogio relogio, RitmoDosPerigos ritmo) {
+                          Relogio relogio, RitmoDosPerigos ritmo, float intervaloPerigosSegundos) {
         this.missao = missao;
         this.dificuldade = dificuldade != null ? dificuldade : Dificuldade.MEDIO;
         this.pontos = pontosIniciais;
         this.sorteio = sorteio;
         this.relogio = relogio != null ? relogio : Relogio.sistema();
         this.ritmo = ritmo != null ? ritmo : new RitmoProgressivo();
+        this.intervaloPerigosSegundos = (Float.isFinite(intervaloPerigosSegundos) && intervaloPerigosSegundos > 0f)
+                ? intervaloPerigosSegundos
+                : INTERVALO_PERIGOS_PADRAO;
         this.inicioMillis = this.relogio.agoraMillis();
     }
 
@@ -94,6 +112,10 @@ public class SessaoPartida {
         return ritmo.passos(turnos);
     }
 
+    public float getIntervaloPerigosSegundos() {
+        return intervaloPerigosSegundos;
+    }
+
     public Situacao getSituacao() {
         return situacao;
     }
@@ -107,7 +129,27 @@ public class SessaoPartida {
         return Math.max(0L, (referencia - inicioMillis) / 1000L);
     }
 
+    public boolean atualizar(float deltaSegundos) {
+        if (situacao != Situacao.EM_ANDAMENTO
+                || !Float.isFinite(deltaSegundos)
+                || deltaSegundos <= 0f) {
+            return false;
+        }
+        acumuladorPerigos += deltaSegundos;
+        boolean houveTick = false;
+        while (acumuladorPerigos >= intervaloPerigosSegundos && situacao == Situacao.EM_ANDAMENTO) {
+            acumuladorPerigos -= intervaloPerigosSegundos;
+            houveTick = true;
+            missao.moverPerigos(sorteio, ritmo.passos(turnos));
+            verificarColisao();
+        }
+        return houveTick;
+    }
+
     public void executar(Acao acao) {
+        if (situacao != Situacao.EM_ANDAMENTO) {
+            return;
+        }
         aviso = Aviso.NENHUM;
         if (acao == Acao.ABANDONAR) {
             encerrar(Situacao.ABANDONO);
@@ -132,17 +174,19 @@ public class SessaoPartida {
         missao.getNave().mover(acao.getDx(), acao.getDy(), missao.getLimite());
         pontos--;
         movimentos++;
-        missao.moverPerigos(sorteio, ritmo.passos(turnos));
+        verificarColisao();
+        if (situacao == Situacao.EM_ANDAMENTO && pontos <= 0) {
+            encerrar(Situacao.DERROTA);
+        }
+    }
+
+    private void verificarColisao() {
         if (missao.colidiu()) {
             missao.getNave().perderVida();
             aviso = Aviso.COLISAO;
             if (missao.getNave().getVidas() == 0) {
                 encerrar(Situacao.DERROTA);
-                return;
             }
-        }
-        if (pontos <= 0) {
-            encerrar(Situacao.DERROTA);
         }
     }
 

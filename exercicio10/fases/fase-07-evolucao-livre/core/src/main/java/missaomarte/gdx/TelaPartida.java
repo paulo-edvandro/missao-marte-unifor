@@ -349,9 +349,33 @@ public class TelaPartida implements Screen {
         }
     }
 
+    public boolean atualizarSimulacao(float delta) {
+        if (pausada || sessao.getSituacao() != Situacao.EM_ANDAMENTO) {
+            return false;
+        }
+        float dt = Math.min(Math.max(delta, 0f), 0.1f);
+        if (dt <= 0f) {
+            return false;
+        }
+        feedback.registrarAntesDaAcao();
+        boolean houveTick = sessao.atualizar(dt);
+        if (houveTick) {
+            boolean houveColisao = feedback.reagirAposTick();
+            if (houveColisao) {
+                tempoAviso = 2.5f;
+            }
+            verificarEncerramento();
+        }
+        return houveTick;
+    }
+
     @Override
     public void render(float delta) {
         if (!pausada) {
+            atualizarSimulacao(delta);
+            if (descartada) {
+                return;
+            }
             feedback.atualizar(delta);
             tempoAviso = Math.max(0, tempoAviso-delta);
             tempoVisual += Math.min(delta, .05f);
@@ -637,9 +661,12 @@ public class TelaPartida implements Screen {
         }
         shapeRenderer.setColor(.92f,.33f,.28f,1);
         for (Perigo perigo : missao.getPerigos()) {
-            float px=paraTelaX(perigo.getX(),limite,origemX,tamanhoCelula)+tamanhoCelula/2;
-            float py=paraTelaY(perigo.getY(),limite,origemY,tamanhoCelula)+tamanhoCelula/2;
-            shapeRenderer.circle(px,py,tamanhoCelula*.32f,28);
+            float[] visual = posicoesDosPerigos.get(perigo);
+            float vx = visual == null ? perigo.getX() : visual[0];
+            float vy = visual == null ? perigo.getY() : visual[1];
+            float px = origemX + (vx + limite) * tamanhoCelula + tamanhoCelula / 2;
+            float py = origemY + (limite - vy) * tamanhoCelula + tamanhoCelula / 2;
+            shapeRenderer.circle(px, py, tamanhoCelula * .32f, 28);
         }
         Passageiro alvo = passageiroMaisProximo();
         if (precisaRetornar() || alvo != null) {
@@ -844,7 +871,7 @@ public class TelaPartida implements Screen {
             VisualMarte.texto(spriteBatch,font,objetivoAtual(),x,y-270,w,.98f,VisualMarte.TEXTO);
             if (areaHud.height >= 450f) {
                 VisualMarte.texto(spriteBatch,font,descreverAviso(sessao.getAviso()),x,y-318,w,.95f,corParaAviso(sessao.getAviso()));
-                VisualMarte.texto(spriteBatch,font,"Perigos avancam "+sessao.getPassosDosPerigos()+" passo(s) por turno.\nPlaneje sua rota antes de mover.",x,y-342,w,.88f,VisualMarte.SUAVE);
+                VisualMarte.texto(spriteBatch,font,"Perigos avancam "+sessao.getPassosDosPerigos()+" passo(s) em tempo real.\nNao fique parado na rota deles.",x,y-342,w,.88f,VisualMarte.SUAVE);
                 desenharLegendaVertical(missao, x, y - 384f, w);
             } else {
                 desenharLegendaHorizontal(missao, x, areaHud.y + 10f, w, 16f, true);

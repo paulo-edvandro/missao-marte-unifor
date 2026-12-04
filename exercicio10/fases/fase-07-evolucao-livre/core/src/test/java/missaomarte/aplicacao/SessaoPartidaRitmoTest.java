@@ -61,6 +61,10 @@ class SessaoPartidaRitmoTest {
         SessaoPartida sessao = sessao(turno -> 3);
 
         sessao.executar(Acao.CIMA);
+        assertEquals(4, sessao.getMissao().getPerigos().get(0).getX());
+        assertEquals(4, sessao.getMissao().getPerigos().get(0).getY());
+
+        sessao.atualizar(SessaoPartida.INTERVALO_PERIGOS_PADRAO);
 
         assertEquals(7, sessao.getMissao().getPerigos().get(0).getX());
         assertEquals(7, sessao.getMissao().getPerigos().get(0).getY());

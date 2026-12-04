@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.Align;
+import missaomarte.dominio.TipoPassageiro;
 
 /** Identidade visual procedural: sem downloads, arquivos externos ou estado global mutavel. */
 final class VisualMarte {
@@ -12,8 +13,25 @@ final class VisualMarte {
     static final Color SUAVE = Color.valueOf("94A8B8");
     static final Color LARANJA = Color.valueOf("FFAE70");
     static final Color MENTA = Color.valueOf("72E2CB");
+    static final Color COR_ASTRONAUTA = Color.valueOf("FFD84D");
+    static final Color COR_ENGENHEIRO = Color.valueOf("3ED0F5");
+    static final Color COR_PROFESSOR = Color.valueOf("C49BFF");
+    static final Color PROJETIL_HALO = Color.valueOf("FF389C");
+    static final Color PROJETIL_RASTRO = Color.valueOf("FF7A2F");
+    static final Color PROJETIL_NUCLEO = Color.valueOf("FFF6D6");
 
     private VisualMarte() {}
+
+    static Color corDoPassageiro(TipoPassageiro tipo) {
+        if (tipo == null) {
+            return COR_ASTRONAUTA;
+        }
+        return switch (tipo) {
+            case ASTRONAUTA -> COR_ASTRONAUTA;
+            case ENGENHEIRO -> COR_ENGENHEIRO;
+            case PROFESSOR -> COR_PROFESSOR;
+        };
+    }
 
     static void texto(SpriteBatch batch, BitmapFont font, String texto, float x, float y,
                       float largura, float escala, Color cor) {

@@ -15,6 +15,10 @@ public enum Dificuldade {
         return pontosIniciais;
     }
 
+    public boolean inimigosAtiram() {
+        return this == DIFICIL;
+    }
+
     public static Dificuldade deTexto(String texto) {
         for (Dificuldade d : values()) {
             if (d.name().toLowerCase().equals(texto)) {

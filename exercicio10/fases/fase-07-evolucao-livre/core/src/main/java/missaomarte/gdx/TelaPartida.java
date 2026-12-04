@@ -26,6 +26,8 @@ import missaomarte.dominio.Missao;
 import missaomarte.dominio.Nave;
 import missaomarte.dominio.Passageiro;
 import missaomarte.dominio.Perigo;
+import missaomarte.dominio.Projetil;
+import missaomarte.dominio.TipoPassageiro;
 import missaomarte.gdx.FeedbackPartida.TipoEfeitoVisual;
 
 public class TelaPartida implements Screen {
@@ -348,9 +350,33 @@ public class TelaPartida implements Screen {
         }
     }
 
+    public boolean atualizarSimulacao(float delta) {
+        if (pausada || sessao.getSituacao() != Situacao.EM_ANDAMENTO) {
+            return false;
+        }
+        float dt = Math.min(Math.max(delta, 0f), 0.1f);
+        if (dt <= 0f) {
+            return false;
+        }
+        feedback.registrarAntesDaAcao();
+        boolean houveTick = sessao.atualizar(dt);
+        if (houveTick) {
+            boolean houveColisao = feedback.reagirAposTick();
+            if (houveColisao) {
+                tempoAviso = 2.5f;
+            }
+            verificarEncerramento();
+        }
+        return houveTick;
+    }
+
     @Override
     public void render(float delta) {
         if (!pausada) {
+            atualizarSimulacao(delta);
+            if (descartada) {
+                return;
+            }
             feedback.atualizar(delta);
             tempoAviso = Math.max(0, tempoAviso-delta);
             tempoVisual += Math.min(delta, .05f);
@@ -405,6 +431,7 @@ public class TelaPartida implements Screen {
 
         desenharMolduras(origemX, origemY, tamanhoGrade, areaHud, areaControles);
         desenharTabuleiroComSprites(missao, limite, totalCelulas, origemX, origemY, tamanhoCelula);
+        desenharProjeteis(missao, limite, origemX, origemY, tamanhoGrade, tamanhoCelula);
         desenharEfeitoVisualTabuleiro(origemX, origemY, tamanhoGrade);
         desenharHudTexto(missao, areaHud, layoutAtual.isRetrato());
         painelToque.desenhar(shapeRenderer, spriteBatch, font);
@@ -509,9 +536,11 @@ public class TelaPartida implements Screen {
 
         spriteBatch.begin();
         font.setColor(1.0f, 0.92f, 0.40f, 1.0f);
-        font.draw(spriteBatch, "PARTIDA PAUSADA", caixaX, caixaY + altCaixa - 18f, largCaixa, Align.center, false);
-        VisualMarte.texto(spriteBatch,font,"COMO RESGATAR",caixaX+20,caixaY+altCaixa-55,largCaixa-40,.9f,VisualMarte.MENTA);
-        VisualMarte.texto(spriteBatch,font,"1. Va ate um sinal dourado.\n2. Espaco ou EMBARCAR recolhe.\n3. Volte ao H central para entregar.\n\nWASD / setas / D-pad: pilotar\nP / Esc: retomar a expedicao",caixaX+20,caixaY+altCaixa-80,largCaixa-40,.9f,VisualMarte.TEXTO);
+        font.draw(spriteBatch, "PARTIDA PAUSADA", caixaX, caixaY + altCaixa - 16f, largCaixa, Align.center, false);
+        VisualMarte.texto(spriteBatch,font,"COMO RESGATAR",caixaX+20,caixaY+altCaixa-46,largCaixa-40,.88f,VisualMarte.MENTA);
+        VisualMarte.texto(spriteBatch,font,"1. Va ate a tripulacao e use Espaco/EMBARCAR.\n2. Volte ao H central para entregar.\nWASD / setas / D-pad: pilotar | P / Esc: pausa",caixaX+20,caixaY+altCaixa-68,largCaixa-40,.85f,VisualMarte.TEXTO);
+        float yLegendaPausa = Math.max(alturaTela / 2f - 30f, caixaY + altCaixa - 170f);
+        desenharLegendaHorizontal(sessao.getMissao(), caixaX + 18f, yLegendaPausa, largCaixa - 36f, 18f, false);
         font.setColor(Color.WHITE);
         spriteBatch.end();
 
@@ -580,7 +609,6 @@ public class TelaPartida implements Screen {
                                              float origemX, float origemY, float tamanhoCelula) {
         Texture texTerreno = geradorSprites.getTerreno();
         Texture texBase = geradorSprites.getBaseResgate();
-        Texture texPassageiro = geradorSprites.getPassageiro();
         Texture texPerigo = geradorSprites.getPerigo();
         Texture texNave = geradorSprites.getNave();
 
@@ -625,9 +653,9 @@ public class TelaPartida implements Screen {
             shapeRenderer.line(origemX+offset,origemY,origemX+offset,origemY+totalCelulas*tamanhoCelula);
             shapeRenderer.line(origemX,origemY+offset,origemX+totalCelulas*tamanhoCelula,origemY+offset);
         }
-        // Sinalizadores pulsantes localizam alvos sem esconder a grade tatica.
-        shapeRenderer.setColor(VisualMarte.LARANJA);
+        // Sinalizadores pulsantes com cor distinta por perfil localizam alvos sem esconder a grade.
         for (Passageiro passageiro : missao.getPassageiros()) {
+            shapeRenderer.setColor(VisualMarte.corDoPassageiro(passageiro.getTipo()));
             float px=paraTelaX(passageiro.getX(),limite,origemX,tamanhoCelula)+tamanhoCelula/2;
             float py=paraTelaY(passageiro.getY(),limite,origemY,tamanhoCelula)+tamanhoCelula/2;
             float raio=tamanhoCelula*(.37f+.04f*(float)Math.sin(tempoVisual*3));
@@ -635,9 +663,12 @@ public class TelaPartida implements Screen {
         }
         shapeRenderer.setColor(.92f,.33f,.28f,1);
         for (Perigo perigo : missao.getPerigos()) {
-            float px=paraTelaX(perigo.getX(),limite,origemX,tamanhoCelula)+tamanhoCelula/2;
-            float py=paraTelaY(perigo.getY(),limite,origemY,tamanhoCelula)+tamanhoCelula/2;
-            shapeRenderer.circle(px,py,tamanhoCelula*.32f,28);
+            float[] visual = posicoesDosPerigos.get(perigo);
+            float vx = visual == null ? perigo.getX() : visual[0];
+            float vy = visual == null ? perigo.getY() : visual[1];
+            float px = origemX + (vx + limite) * tamanhoCelula + tamanhoCelula / 2;
+            float py = origemY + (limite - vy) * tamanhoCelula + tamanhoCelula / 2;
+            shapeRenderer.circle(px, py, tamanhoCelula * .32f, 28);
         }
         Passageiro alvo = passageiroMaisProximo();
         if (precisaRetornar() || alvo != null) {
@@ -658,8 +689,9 @@ public class TelaPartida implements Screen {
         float baseY = paraTelaY(0, limite, origemY, tamanhoCelula);
         spriteBatch.draw(texBase, baseX, baseY, tamanhoCelula, tamanhoCelula);
 
-        // 3. Passageiros aguardando resgate
+        // 3. Passageiros aguardando resgate (sprite distinto por profissao)
         for (Passageiro passageiro : missao.getPassageiros()) {
+            Texture texPassageiro = geradorSprites.getPassageiro(passageiro.getTipo());
             float px = paraTelaX(passageiro.getX(), limite, origemX, tamanhoCelula);
             float py = paraTelaY(passageiro.getY(), limite, origemY, tamanhoCelula);
             spriteBatch.draw(texPassageiro, px, py, tamanhoCelula, tamanhoCelula);
@@ -684,6 +716,71 @@ public class TelaPartida implements Screen {
                 texNave.getWidth(),texNave.getHeight(),false,false);
 
         spriteBatch.end();
+    }
+
+    private void desenharProjeteis(Missao missao, int limite, float origemX, float origemY,
+                                   float tamanhoGrade, float tamanhoCelula) {
+        if (missao.getProjeteis().isEmpty()) {
+            return;
+        }
+        float maxX = origemX + tamanhoGrade;
+        float maxY = origemY + tamanhoGrade;
+
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        shapeRenderer.begin(ShapeType.Filled);
+
+        for (Projetil projetil : missao.getProjeteis()) {
+            float px = origemX + (projetil.getX() + limite + 0.5f) * tamanhoCelula;
+            float py = origemY + (limite - projetil.getY() + 0.5f) * tamanhoCelula;
+            if (px < origemX || px > maxX || py < origemY || py > maxY) {
+                continue;
+            }
+
+            float dirTelaX = projetil.getVx();
+            float dirTelaY = -projetil.getVy();
+            float norma = (float) Math.hypot(dirTelaX, dirTelaY);
+            if (norma > 1e-4f) {
+                float ux = dirTelaX / norma;
+                float uy = dirTelaY / norma;
+                for (int passo = 3; passo >= 1; passo--) {
+                    float rx = px - ux * tamanhoCelula * 0.14f * passo;
+                    float ry = py - uy * tamanhoCelula * 0.14f * passo;
+                    float raioRastro = Math.max(1.5f, tamanhoCelula * (0.14f - 0.025f * passo));
+                    if (rx - raioRastro >= origemX && rx + raioRastro <= maxX
+                            && ry - raioRastro >= origemY && ry + raioRastro <= maxY) {
+                        float alpha = 0.62f - 0.15f * passo;
+                        shapeRenderer.setColor(
+                                VisualMarte.PROJETIL_RASTRO.r,
+                                VisualMarte.PROJETIL_RASTRO.g,
+                                VisualMarte.PROJETIL_RASTRO.b,
+                                alpha);
+                        shapeRenderer.circle(rx, ry, raioRastro, 14);
+                    }
+                }
+            }
+
+            float margemBorda = Math.min(Math.min(px - origemX, maxX - px), Math.min(py - origemY, maxY - py));
+            float raioHalo = Math.min(margemBorda, Math.max(3f, tamanhoCelula * 0.24f));
+            float raioMedio = Math.min(margemBorda, Math.max(2.2f, tamanhoCelula * 0.14f));
+            float raioNucleo = Math.min(margemBorda, Math.max(1.5f, tamanhoCelula * 0.08f));
+
+            if (raioHalo > 0.5f) {
+                shapeRenderer.setColor(VisualMarte.PROJETIL_HALO.r, VisualMarte.PROJETIL_HALO.g, VisualMarte.PROJETIL_HALO.b, 0.36f);
+                shapeRenderer.circle(px, py, raioHalo, 18);
+            }
+            if (raioMedio > 0.5f) {
+                shapeRenderer.setColor(VisualMarte.PROJETIL_HALO.r, VisualMarte.PROJETIL_HALO.g, VisualMarte.PROJETIL_HALO.b, 0.88f);
+                shapeRenderer.circle(px, py, raioMedio, 16);
+            }
+            if (raioNucleo > 0.5f) {
+                shapeRenderer.setColor(VisualMarte.PROJETIL_NUCLEO.r, VisualMarte.PROJETIL_NUCLEO.g, VisualMarte.PROJETIL_NUCLEO.b, 1.0f);
+                shapeRenderer.circle(px, py, raioNucleo, 12);
+            }
+        }
+
+        shapeRenderer.end();
+        Gdx.gl.glDisable(GL20.GL_BLEND);
     }
 
     private void desenharPiso(Texture texTerreno, float origemX, float origemY, int totalCelulas,
@@ -800,8 +897,9 @@ public class TelaPartida implements Screen {
         Passageiro alvo=passageiroMaisProximo();
         if(alvo==null) return "Resgate concluido.";
         int distancia=Math.abs(alvo.getX()-n.getX())+Math.abs(alvo.getY()-n.getY());
-        if(distancia==0) return "Astronauta localizado! Espaco ou EMBARCAR.";
-        return "Encontre o sinal mais proximo: " + distancia + " passo(s).";
+        String perfil = alvo.getTipo().getRotulo();
+        if(distancia==0) return perfil + " (" + alvo.getNome() + ") localizado! Espaco ou EMBARCAR.";
+        return "Encontre " + perfil + " (" + alvo.getNome() + "): " + distancia + " passo(s).";
     }
 
     private void desenharHudTexto(Missao missao, Rectangle areaHud, boolean retrato) {
@@ -811,12 +909,12 @@ public class TelaPartida implements Screen {
         if (!compacto) {
             shapeRenderer.begin(ShapeType.Filled);
             shapeRenderer.setColor(.14f,.23f,.28f,1);
-            shapeRenderer.rect(x,y-124,w,9);
+            shapeRenderer.rect(x,y-114,w,9);
             shapeRenderer.setColor(VisualMarte.MENTA);
-            shapeRenderer.rect(x,y-124,w*missao.getEntregues()/Math.max(1,missao.getTotal()),9);
+            shapeRenderer.rect(x,y-114,w*missao.getEntregues()/Math.max(1,missao.getTotal()),9);
             for(int i=0;i<nave.getCapacidade();i++) {
                 shapeRenderer.setColor(i<missao.getABordo()?VisualMarte.LARANJA:Color.valueOf("344752"));
-                shapeRenderer.rect(x+i*32,y-180,26,14);
+                shapeRenderer.rect(x+i*32,y-168,26,14);
             }
             shapeRenderer.end();
         }
@@ -824,25 +922,90 @@ public class TelaPartida implements Screen {
         VisualMarte.texto(spriteBatch,font,"ARES-07 / RESGATE",x,y,w,compacto?.9f:1,VisualMarte.MENTA);
         if (compacto) {
             VisualMarte.texto(spriteBatch,font,"RESGATES "+missao.getEntregues()+"/"+missao.getTotal()
-                    +"   |   VIDAS "+nave.getVidas()+"   |   "+sessao.getPontos()+" PTS",x,y-23,w,.85f,VisualMarte.TEXTO);
-            VisualMarte.texto(spriteBatch,font,"A bordo "+missao.getABordo()+"/"+nave.getCapacidade()+"  |  "+sessao.getMovimentos()+" turnos",x,y-42,w,.85f,VisualMarte.LARANJA);
-            VisualMarte.texto(spriteBatch,font,tempoAviso>0?descreverAviso(sessao.getAviso()):objetivoAtual(),x,y-60,w,.8f,tempoAviso>0?corParaAviso(sessao.getAviso()):VisualMarte.SUAVE);
-        } else {
-            VisualMarte.texto(spriteBatch,font,"TRAGA TODOS\nPARA CASA.",x,y-40,w,1.65f,VisualMarte.TEXTO);
-            VisualMarte.texto(spriteBatch,font,missao.getEntregues()+" / "+missao.getTotal()+"  ASTRONAUTAS SALVOS",x,y-100,w,1,VisualMarte.MENTA);
-            VisualMarte.texto(spriteBatch,font,"CABINE  /  "+missao.getABordo()+" de "+nave.getCapacidade(),x,y-145,w,1,VisualMarte.SUAVE);
-            VisualMarte.texto(spriteBatch,font,"VIDAS  "+nave.getVidas()+"     PONTOS  "+sessao.getPontos(),x,y-205,w,1.35f,VisualMarte.TEXTO);
-            VisualMarte.texto(spriteBatch,font,sessao.getDificuldade()+"  /  TURNO "+sessao.getMovimentos()+"  /  "+sessao.getDuracaoSegundos()+"s",x,y-235,w,.9f,VisualMarte.SUAVE);
-            VisualMarte.texto(spriteBatch,font,"PROXIMO OBJETIVO",x,y-275,w,.9f,VisualMarte.LARANJA);
-            VisualMarte.texto(spriteBatch,font,objetivoAtual(),x,y-298,w,1.05f,VisualMarte.TEXTO);
-            if(areaHud.height>440) {
-                VisualMarte.texto(spriteBatch,font,descreverAviso(sessao.getAviso()),x,y-360,w,1,corParaAviso(sessao.getAviso()));
-                VisualMarte.texto(spriteBatch,font,"Perigos avancam "+sessao.getPassosDosPerigos()+" passo(s) por turno.\nPlaneje sua rota antes de mover.",x,y-395,w,.9f,VisualMarte.SUAVE);
+                    +"   |   VIDAS "+nave.getVidas()+"   |   "+sessao.getPontos()+" PTS",x,y-22,w,.85f,VisualMarte.TEXTO);
+            VisualMarte.texto(spriteBatch,font,"A bordo "+missao.getABordo()+"/"+nave.getCapacidade()+"  |  "+sessao.getMovimentos()+" turnos",x,y-40,w,.85f,VisualMarte.LARANJA);
+            VisualMarte.texto(spriteBatch,font,tempoAviso>0?descreverAviso(sessao.getAviso()):objetivoAtual(),x,y-58,w,.8f,tempoAviso>0?corParaAviso(sessao.getAviso()):VisualMarte.SUAVE);
+            if (areaHud.height >= 118f) {
+                desenharLegendaHorizontal(missao, x, areaHud.y + 6f, w, 14f, true);
             }
-            if(areaHud.height>510)
-                VisualMarte.texto(spriteBatch,font,"Mira verde: alvo sugerido\nWASD / SETAS  Pilotar\nESPACO  Embarcar    P / Esc  Pausar",x,areaHud.y+52,w,.9f,VisualMarte.MENTA);
+        } else {
+            VisualMarte.texto(spriteBatch,font,"TRAGA TODOS\nPARA CASA.",x,y-34,w,1.48f,VisualMarte.TEXTO);
+            VisualMarte.texto(spriteBatch,font,missao.getEntregues()+" / "+missao.getTotal()+"  TRIPULANTES SALVOS",x,y-92,w,1,VisualMarte.MENTA);
+            VisualMarte.texto(spriteBatch,font,"CABINE  /  "+missao.getABordo()+" de "+nave.getCapacidade(),x,y-134,w,1,VisualMarte.SUAVE);
+            VisualMarte.texto(spriteBatch,font,"VIDAS  "+nave.getVidas()+"     PONTOS  "+sessao.getPontos(),x,y-190,w,1.3f,VisualMarte.TEXTO);
+            VisualMarte.texto(spriteBatch,font,sessao.getDificuldade()+"  /  TURNO "+sessao.getMovimentos()+"  /  "+sessao.getDuracaoSegundos()+"s",x,y-218,w,.9f,VisualMarte.SUAVE);
+            VisualMarte.texto(spriteBatch,font,"PROXIMO OBJETIVO",x,y-250,w,.9f,VisualMarte.LARANJA);
+            VisualMarte.texto(spriteBatch,font,objetivoAtual(),x,y-270,w,.98f,VisualMarte.TEXTO);
+            if (areaHud.height >= 450f) {
+                VisualMarte.texto(spriteBatch,font,descreverAviso(sessao.getAviso()),x,y-318,w,.95f,corParaAviso(sessao.getAviso()));
+                String textoPerigos = sessao.getDificuldade().inimigosAtiram()
+                        ? "Perigos avancam "+sessao.getPassosDosPerigos()+" passo(s) e disparam.\nA Base (H) protege contra tiros."
+                        : "Perigos avancam "+sessao.getPassosDosPerigos()+" passo(s) em tempo real.\nNao fique parado na rota deles.";
+                VisualMarte.texto(spriteBatch,font,textoPerigos,x,y-342,w,.88f,VisualMarte.SUAVE);
+                desenharLegendaVertical(missao, x, y - 384f, w);
+            } else {
+                desenharLegendaHorizontal(missao, x, areaHud.y + 10f, w, 16f, true);
+            }
+            if (areaHud.height > 530f) {
+                VisualMarte.texto(spriteBatch,font,"Mira verde: alvo sugerido\nWASD / SETAS  Pilotar\nESPACO  Embarcar    P / Esc  Pausar",x,areaHud.y+52,w,.88f,VisualMarte.MENTA);
+            }
         }
         spriteBatch.end();
+    }
+
+    private void desenharLegendaVertical(Missao missao, float x, float topoY, float largura) {
+        VisualMarte.texto(spriteBatch, font, "PERFIS DA TRIPULACAO", x, topoY, largura, 0.85f, VisualMarte.SUAVE);
+        TipoPassageiro[] tipos = TipoPassageiro.values();
+        float tamIcone = 18f;
+        for (int i = 0; i < tipos.length; i++) {
+            TipoPassageiro tipo = tipos[i];
+            float itemY = topoY - 34f - i * 22f;
+            Texture tex = geradorSprites != null ? geradorSprites.getPassageiro(tipo) : null;
+            if (tex != null) {
+                spriteBatch.draw(tex, x, itemY, tamIcone, tamIcone);
+            }
+            int restantes = contarRestantesPorTipo(missao, tipo);
+            String texto = tipo.getRotulo() + " (" + restantes + " no mapa)";
+            VisualMarte.texto(spriteBatch, font, texto, x + tamIcone + 8f, itemY + tamIcone - 2f,
+                    Math.max(40f, largura - tamIcone - 8f), 0.88f, VisualMarte.corDoPassageiro(tipo));
+        }
+    }
+
+    private void desenharLegendaHorizontal(Missao missao, float x, float baseY, float largura,
+                                           float tamIcone, boolean incluirContagem) {
+        TipoPassageiro[] tipos = TipoPassageiro.values();
+        float larguraColuna = largura / tipos.length;
+        float escala = tamIcone <= 14f ? 0.72f : 0.78f;
+        for (int i = 0; i < tipos.length; i++) {
+            TipoPassageiro tipo = tipos[i];
+            float colX = x + i * larguraColuna;
+            Texture tex = geradorSprites != null ? geradorSprites.getPassageiro(tipo) : null;
+            if (tex != null) {
+                spriteBatch.draw(tex, colX, baseY, tamIcone, tamIcone);
+            }
+            String rotulo = abreviarTipo(tipo);
+            String texto = incluirContagem ? rotulo + " " + contarRestantesPorTipo(missao, tipo) : rotulo;
+            VisualMarte.texto(spriteBatch, font, texto, colX + tamIcone + 4f, baseY + tamIcone - 1f,
+                    Math.max(20f, larguraColuna - tamIcone - 6f), escala, VisualMarte.corDoPassageiro(tipo));
+        }
+    }
+
+    private static int contarRestantesPorTipo(Missao missao, TipoPassageiro tipo) {
+        int total = 0;
+        for (Passageiro passageiro : missao.getPassageiros()) {
+            if (passageiro.getTipo() == tipo) {
+                total++;
+            }
+        }
+        return total;
+    }
+
+    private static String abreviarTipo(TipoPassageiro tipo) {
+        return switch (tipo) {
+            case ASTRONAUTA -> "Ast.";
+            case ENGENHEIRO -> "Eng.";
+            case PROFESSOR -> "Prof.";
+        };
     }
 
     private Color corParaAviso(Aviso aviso) {

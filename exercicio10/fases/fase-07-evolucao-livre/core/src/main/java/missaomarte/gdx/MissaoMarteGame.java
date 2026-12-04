@@ -58,7 +58,7 @@ public class MissaoMarteGame extends Game {
                 });
             }
             @Override public void canceled() { }
-        }, "Endereco do servidor", enderecoApi(), "http://IP:8080");
+        }, "Endereco do servidor", enderecoApi(), "https://seu-app.onrender.com ou http://IP:8080");
     }
 
     public missaomarte.aplicacao.online.ContaOnline getConta() {

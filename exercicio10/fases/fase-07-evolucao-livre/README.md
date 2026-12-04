@@ -113,3 +113,27 @@ O gerador de scripts desktop usa `lib/*` no classpath do Windows para evitar
 o limite de tamanho de comando em caminhos longos. A verificacao visual com
 `VisualSmokeLauncher` inclui agora ajuda e menu em 640x360, alem de 1200x720 e
 320x640. Capturas em retrato no desktop nao substituem teste em aparelho Android.
+
+## Ajustes pós-banca (04/12/2026)
+
+Quatro melhorias estruturais foram adicionadas preservando a arquitetura GRASP e o isolamento total de `dominio/`, `aplicacao/` e `ranking/` (0 imports de `com.badlogic.*` ou `android.*` e 0 `Thread.sleep`):
+
+1. **Sprites e visual distintos por profissão (`TipoPassageiro`):**
+   - `TipoPassageiro` (`ASTRONAUTA`, `ENGENHEIRO`, `PROFESSOR`) adicionado ao domínio puro, com sobrecarga retrocompatível em `Passageiro` e tripulação tipada em `FabricaMissao`.
+   - `VisualMarte` define cores de alto contraste por perfil, `GeradorSprites` gera 3 texturas procedurais 64×64 distintas em `EnumMap<TipoPassageiro, Texture>` e `TelaPartida` renderiza sprites/anéis por profissão, legenda visual responsiva no HUD/pausa e `objetivoAtual()` contextualizado.
+2. **Movimento autônomo dos perigos em tempo real:**
+   - `SessaoPartida.atualizar(float deltaSegundos)` avança os perigos periodicamente sem depender de o jogador mover a nave, detectando colisão/derrota com a nave parada e preservando `Aviso.EMBARQUE`/`Aviso.ENTREGA` em frames sem colisão.
+   - `TelaPartida.atualizarSimulacao(float delta)` aplica trava de `0,1 s` contra saltos após pausa/background, congela a simulação em `PARTIDA PAUSADA`, alinha os anéis dos perigos às posições interpoladas e aciona `FeedbackPartida.reagirAposTick()`.
+3. **Disparos mirados estilo *bullet hell* na dificuldade `DIFICIL`:**
+   - `Projetil` no domínio puro com mira direcional sobre a `Nave` no instante do tiro, `Dificuldade.inimigosAtiram()` ativo apenas em `DIFICIL` e gestão em `Missao` (teto de 6 projéteis, remoção imediata ao sair do mapa ou impactar, e proteção da Base `(0,0)`).
+   - `SessaoPartida` dispara em *round-robin* a cada `1,4 s` (`3,2` células/s) somente em `DIFICIL`; `TelaPartida` renderiza os projéteis com halo, núcleo brilhante e rastro direcional contidos em `areaTabuleiro`.
+4. **Preparação para deploy no Render.com (PostgreSQL + *cold start*):**
+   - Blueprint `render.yaml` na raiz do repositório apontando para o `Dockerfile` da Fase 5 com health check em `/api/saude`.
+   - Driver `org.postgresql:postgresql` adicionado em `fase-05-servidor-ranking/servidor/build.gradle` e remoção do `driver-class-name` fixo do H2 em `application.properties` (auto-detecção H2 local / PostgreSQL no Render), documentado em `DEPLOY.md`.
+   - Cliente ajustado para *cold start* do plano gratuito: timeout elevado para `60000` ms em `TransporteGdx`, normalização do esquema HTTP/HTTPS para minúsculo em `ConfiguracaoServidor` e dica `https://...onrender.com` no diálogo de servidor.
+
+### Validação registrada em 04/12/2026
+
+- **Servidor Spring Boot (`./gradlew test`):** `BUILD SUCCESSFUL` — **69 testes** (69 aprovados, 0 falhas, 0 erros).
+- **Cliente (`:core:test :desktop:build --rerun-tasks`):** `BUILD SUCCESSFUL` — **134 testes** no total (**133 aprovados**, 0 falhas, 0 erros, 1 teste opt-in ignorado em `ServidorRealTest`).
+- **Android APK (`:android:assembleDebug`):** `BUILD SUCCESSFUL` — `android/build/outputs/apk/debug/android-debug.apk` gerado com **7,26 MB** (`7.608.731` bytes).

@@ -1,14 +1,21 @@
 package missaomarte.dominio;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
 public class Missao {
+    public static final int MAX_PROJETEIS = 6;
+    public static final float RAIO_COLISAO_PROJETIL = 0.42f;
+    private static final float PASSO_MAXIMO_PROJETIL = 0.05f;
+
     private final Nave nave;
     private final int limite;
     private final List<Passageiro> passageiros = new ArrayList<>();
     private final List<Perigo> perigos = new ArrayList<>();
+    private final List<Projetil> projeteis = new ArrayList<>();
     private final List<Passageiro> aBordo = new ArrayList<>();
     private int entregues;
 
@@ -31,6 +38,50 @@ public class Missao {
 
     public List<Perigo> getPerigos() {
         return perigos;
+    }
+
+    public List<Projetil> getProjeteis() {
+        return Collections.unmodifiableList(projeteis);
+    }
+
+    public boolean dispararProjetil(Perigo origem, float velocidade) {
+        if (origem == null || projeteis.size() >= MAX_PROJETEIS) {
+            return false;
+        }
+        Projetil projetil = Projetil.mirando(origem, nave, velocidade);
+        if (projetil == null) {
+            return false;
+        }
+        projeteis.add(projetil);
+        return true;
+    }
+
+    public boolean atualizarProjeteis(float deltaSegundos) {
+        if (!Float.isFinite(deltaSegundos) || deltaSegundos <= 0f || projeteis.isEmpty()) {
+            return false;
+        }
+        float restante = deltaSegundos;
+        boolean atingiuNave = false;
+        while (restante > 0f) {
+            float dt = Math.min(restante, PASSO_MAXIMO_PROJETIL);
+            restante -= dt;
+            Iterator<Projetil> it = projeteis.iterator();
+            while (it.hasNext()) {
+                Projetil projetil = it.next();
+                projetil.avancar(dt);
+                if (projetil.foraDoMapa(limite)) {
+                    it.remove();
+                    continue;
+                }
+                if (projetil.atingiu(nave, RAIO_COLISAO_PROJETIL)) {
+                    it.remove();
+                    if (!nave.naBase()) {
+                        atingiuNave = true;
+                    }
+                }
+            }
+        }
+        return atingiuNave;
     }
 
     public int getABordo() {

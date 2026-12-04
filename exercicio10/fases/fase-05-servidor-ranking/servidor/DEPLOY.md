@@ -37,6 +37,36 @@ docker run --rm --name marte-api -p 127.0.0.1:8080:8080 --env MISSAOMARTE_JWT_SE
 
 O Dockerfile compila/testa com JDK 17 em uma etapa e executa só o JAR com usuário sem privilégios na segunda. A escuta 0.0.0.0 é explícita dentro do contêiner; o exemplo publica a porta somente no loopback do host. O volume guarda o H2; não execute duas instâncias sobre o mesmo arquivo.
 
-No provedor, configure segredo externo, PORT, volume persistente em /dados, rota de saúde /api/saude e HTTPS no proxy do provedor. Não há provedor escolhido ou publicação realizada. Planos gratuitos podem usar disco efêmero (perder o banco), suspender a aplicação e causar partida a frio maior que o timeout do cliente. Faça backup consistente com o servidor parado; ddl-auto=update não substitui migrações ou backup. H2 local não é arquitetura para várias réplicas.
+No provedor, configure segredo externo, PORT, volume persistente em /dados (ou banco PostgreSQL gerenciado), rota de saúde /api/saude e HTTPS no proxy do provedor. Planos gratuitos podem usar disco efêmero (perder o H2 local), suspender a aplicação e causar partida a frio (*cold start*). Faça backup consistente com o servidor parado; ddl-auto=update não substitui migrações ou backup. H2 local não é arquitetura para várias réplicas.
+
+## C — Deploy no Render.com (Docker + PostgreSQL)
+
+O repositório inclui o Blueprint `render.yaml` na raiz, configurado para construir a API via `Dockerfile` a partir de `exercicio10/fases/fase-05-servidor-ranking/servidor`. O `build.gradle` inclui tanto o driver H2 (desenvolvimento/testes locais) quanto `org.postgresql:postgresql`, e o Spring Boot detecta automaticamente o driver a partir da URL configurada.
+
+### Passo a passo
+
+1. **Crie o banco PostgreSQL** no painel do Render (**New → PostgreSQL**, plano *Free*) ou em outro provedor PostgreSQL compatível. Anote *Hostname*, *Port* (`5432`), *Database*, *Username* e *Password*.
+2. **Crie o Web Service** no Render:
+   - **Via Blueprint (recomendado):** **New → Blueprint**, conecte este repositório e confirme o `render.yaml` da raiz.
+   - **Manual (Docker):** **New → Web Service**, defina:
+     - **Root Directory:** `exercicio10/fases/fase-05-servidor-ranking/servidor`
+     - **Runtime:** `Docker` (`Dockerfile` padrão da pasta)
+     - **Instance Type:** `Free`
+     - **Health Check Path:** `/api/saude`
+3. **Configure as variáveis de ambiente obrigatórias** no Web Service:
+   - `MISSAOMARTE_ENDERECO` = `0.0.0.0` (já definido no `Dockerfile` e no `render.yaml`)
+   - `MISSAOMARTE_JWT_SEGREDO` = segredo aleatório com **pelo menos 32 bytes UTF-8** (o `render.yaml` usa `generateValue: true` para gerar automaticamente; se configurar manualmente, gere com gerenciador de segredos e nunca versione).
+   - `SPRING_DATASOURCE_URL` = URL no formato **JDBC** do PostgreSQL, por exemplo:
+     - Host interno do Render (mesma região): `jdbc:postgresql://<internal-host>:5432/<database>`
+     - Host externo: `jdbc:postgresql://<external-host>:5432/<database>?sslmode=require`
+     - *(Atenção: o Spring Boot exige o prefixo `jdbc:postgresql://`, e não `postgres://`.)*
+   - `SPRING_DATASOURCE_USERNAME` = usuário do banco PostgreSQL
+   - `SPRING_DATASOURCE_PASSWORD` = senha do banco PostgreSQL
+   - *(Não é necessário definir `PORT`: o Render injeta `PORT` automaticamente e a API lê `server.port=${PORT:8080}`.)*
+4. **Valide a publicação:**
+   - Acesse `GET https://<seu-servico>.onrender.com/api/saude` e confirme HTTP `200` com `{"status":"ok"}`.
+5. **Conecte o cliente (Desktop ou Android):**
+   - Abra **Conta / Ranking → Servidor** e informe `https://<seu-servico>.onrender.com` (ou defina a variável `MISSAOMARTE_API_URL` antes de iniciar o jogo).
+   - O cliente utiliza timeout de **60 segundos** para absorver o *cold start* do plano gratuito na primeira requisição após hibernação.
 
 Swagger não foi instalado; não há rotas públicas de documentação para desativar. Não há limite de tentativas de login, revogação/renovação de JWT ou proteção antifraude. Não exponha este protótipo na Internet sem revisar esses limites, HTTPS, segredos e persistência.

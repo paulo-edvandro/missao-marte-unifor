@@ -245,7 +245,7 @@ public class TelaInicio implements Screen {
             String[] titulos={"01   LOCALIZE","02   EMBARQUE","03   RETORNE"};
             String[] textos={"WASD, setas ou direcional para pilotar. A mira verde indica o alvo mais proximo.",
                     "Pare na casa do astronauta e use Espaco ou EMBARCAR. Cabem dois na nave.",
-                    "Volte ao H central para entregar. Evite os perigos: eles avancam a cada turno."};
+                    "Volte ao H central para entregar. Evite os perigos: eles avancam em tempo real."};
             for(int i=0;i<3;i++) {
                 ArteInterface.texto(spriteBatch,font,titulos[i],x,y-i*passo,w,13,VisualMarte.LARANJA);
                 ArteInterface.texto(spriteBatch,font,textos[i],x,y-i*passo-24,w,compacto?10:13,VisualMarte.TEXTO);

@@ -145,20 +145,21 @@ public class PainelToque<T> {
         }
         shapeRenderer.end();
 
+        float escalaOriginal=font.getData().scaleX;
         spriteBatch.begin();
         font.setColor(Color.WHITE);
         for (BotaoToque<T> botao : botoes) {
-            font.getData().setScale(1f);
+            font.getData().setScale(escalaOriginal);
             layoutTexto.setText(font, botao.getRotulo());
             if (layoutTexto.width > botao.getLargura()-12) {
-                font.getData().setScale(Math.max(.55f, (botao.getLargura()-12)/layoutTexto.width));
+                font.getData().setScale(escalaOriginal * Math.min(1, Math.max(.45f, (botao.getLargura()-16)/layoutTexto.width)));
                 layoutTexto.setText(font, botao.getRotulo());
             }
             float tx = botao.getX() + (botao.getLargura() - layoutTexto.width) / 2f;
             float ty = botao.getY() + (botao.getAltura() + layoutTexto.height) / 2f;
             font.draw(spriteBatch, layoutTexto, tx, ty);
         }
-        font.getData().setScale(1f);
+        font.getData().setScale(escalaOriginal);
         spriteBatch.end();
     }
 }

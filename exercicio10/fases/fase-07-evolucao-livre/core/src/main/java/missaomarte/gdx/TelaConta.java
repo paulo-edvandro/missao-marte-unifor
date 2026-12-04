@@ -743,7 +743,7 @@ public final class TelaConta extends ScreenAdapter {
             atualizarLayoutToque(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
             if (shapeRenderer == null) shapeRenderer = new ShapeRenderer();
             if (batch == null) batch = new SpriteBatch();
-            if (fonte == null) fonte = new BitmapFont();
+            if (fonte == null) fonte = ArteInterface.fonte(32);
         }
         if (Gdx.input != null) {
             Gdx.input.setCatchKey(Input.Keys.BACK, true);

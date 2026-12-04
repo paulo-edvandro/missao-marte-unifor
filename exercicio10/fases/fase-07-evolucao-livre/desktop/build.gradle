@@ -11,3 +11,12 @@ dependencies {
 application {
     mainClass = 'missaomarte.desktop.DesktopLauncher'
 }
+
+// Evita ultrapassar o limite de 8191 caracteres do cmd em pastas com caminhos longos.
+tasks.named('startScripts') {
+    doLast {
+        windowsScript.text = windowsScript.readLines().collect { linha ->
+            linha.startsWith('set CLASSPATH=') ? 'set CLASSPATH=%APP_HOME%\\lib\\*' : linha
+        }.join('\r\n') + '\r\n'
+    }
+}

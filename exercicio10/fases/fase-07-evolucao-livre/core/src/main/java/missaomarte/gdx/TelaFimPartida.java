@@ -39,6 +39,7 @@ public class TelaFimPartida implements Screen {
     private ShapeRenderer shapeRenderer;
     private SpriteBatch spriteBatch;
     private BitmapFont font;
+    private ArteInterface arte;
     private boolean descartada;
 
     public TelaFimPartida(MissaoMarteGame jogo, SessaoPartida sessao) {
@@ -190,8 +191,9 @@ public class TelaFimPartida implements Screen {
             if (spriteBatch == null) {
                 spriteBatch = new SpriteBatch();
             }
+            if (arte == null) arte=new ArteInterface();
             if (font == null) {
-                font = new BitmapFont();
+                font = ArteInterface.fonte(32);
                 font.getRegion().getTexture().setFilter(com.badlogic.gdx.graphics.Texture.TextureFilter.Linear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
                 font.setColor(Color.WHITE);
             }
@@ -216,9 +218,9 @@ public class TelaFimPartida implements Screen {
         shapeRenderer.updateMatrices();
         spriteBatch.getProjectionMatrix().setToOrtho2D(0, 0, larguraTela, alturaTela);
 
-        VisualMarte.fundo(shapeRenderer,larguraTela,alturaTela,0,true);
+        arte.fundo(spriteBatch,shapeRenderer,larguraTela,alturaTela,0);
         float margem = Math.max(24,Math.min(60,larguraTela*.06f));
-        float w=larguraTela-2*margem, y=alturaTela-margem;
+        float w=Math.min(600,larguraTela-2*margem), y=alturaTela-margem;
         boolean compacto=larguraTela<620 || alturaTela<500;
         Color cor=corParaSituacao(sessao.getSituacao());
         String titulo=switch(sessao.getSituacao()) {
@@ -228,7 +230,7 @@ public class TelaFimPartida implements Screen {
         };
         spriteBatch.begin();
         VisualMarte.texto(spriteBatch,font,"ARES-07  /  RELATORIO DE EXPEDICAO",margem,y,w,.9f,VisualMarte.MENTA);
-        VisualMarte.texto(spriteBatch,font,titulo,margem,y-50,w,compacto?1.8f:3.2f,cor);
+        ArteInterface.texto(spriteBatch,arte.titulo,titulo,margem,y-50,w,compacto?26:42,cor);
         float base=y-(compacto?140:200);
         VisualMarte.texto(spriteBatch,font,sessao.getMissao().getEntregues()+" / "+sessao.getMissao().getTotal()
                 +" ASTRONAUTAS SALVOS",margem,base,w,compacto?1.2f:1.7f,VisualMarte.TEXTO);
@@ -273,6 +275,7 @@ public class TelaFimPartida implements Screen {
     @Override
     public void dispose() {
         descartada = true;
+        if(arte!=null) { arte.dispose(); arte=null; }
         limparInputProcessor();
         if (shapeRenderer != null) {
             shapeRenderer.dispose();

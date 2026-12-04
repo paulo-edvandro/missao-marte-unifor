@@ -17,10 +17,11 @@ final class VisualMarte {
 
     static void texto(SpriteBatch batch, BitmapFont font, String texto, float x, float y,
                       float largura, float escala, Color cor) {
-        font.getData().setScale(escala);
+        float escalaOriginal=font.getData().scaleX;
+        font.getData().setScale(escalaOriginal*escala);
         font.setColor(cor);
         font.draw(batch, texto, x, y, largura, Align.left, true);
-        font.getData().setScale(1f);
+        font.getData().setScale(escalaOriginal);
         font.setColor(Color.WHITE);
     }
 

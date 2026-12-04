@@ -25,6 +25,7 @@ android {
 
     sourceSets {
         main {
+            assets.srcDirs += ['../core/src/main/resources']
             jniLibs.srcDirs += [layout.buildDirectory.dir('generated/jniLibs').get().asFile]
         }
     }

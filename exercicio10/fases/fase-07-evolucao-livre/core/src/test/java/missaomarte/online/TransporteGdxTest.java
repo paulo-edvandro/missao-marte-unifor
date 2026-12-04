@@ -21,7 +21,7 @@ class TransporteGdxTest {
                 if(metodo.getName().equals("sendHttpRequest")){requisicao[0]=(Net.HttpRequest)args[0];callback[0]=(Net.HttpResponseListener)args[1];}return null;
             });
             var f=new TransporteGdx().executar("GET","http://127.0.0.1:8080/api/ranking",Map.of("Authorization","Bearer ficticio"),null);
-            assertFalse(f.isDone());assertEquals(8000,requisicao[0].getTimeOut());assertFalse(requisicao[0].getFollowRedirects());
+            assertFalse(f.isDone());assertEquals(60000,requisicao[0].getTimeOut());assertFalse(requisicao[0].getFollowRedirects());
             callback[0].failed(new java.net.SocketTimeoutException("detalhe sensivel"));
             var erro=assertThrows(CompletionException.class,f::join);
             assertFalse(erro.getCause().getMessage().contains("sensivel"));

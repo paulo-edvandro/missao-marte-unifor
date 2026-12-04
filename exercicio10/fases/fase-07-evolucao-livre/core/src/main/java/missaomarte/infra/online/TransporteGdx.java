@@ -7,12 +7,14 @@ import java.util.concurrent.CompletableFuture;
 import missaomarte.aplicacao.online.FalhaOnline;
 
 public final class TransporteGdx implements TransporteHttp {
+    public static final int TIMEOUT_MS = 60_000;
+
     @Override
     public CompletableFuture<Resposta> executar(String metodo, String url, Map<String, String> cabecalhos, String corpo) {
         CompletableFuture<Resposta> futuro = new CompletableFuture<>();
         Net.HttpRequest pedido = new Net.HttpRequest(metodo);
         pedido.setUrl(url);
-        pedido.setTimeOut(8000);
+        pedido.setTimeOut(TIMEOUT_MS);
         pedido.setFollowRedirects(false); // Não encaminhar credenciais para outro destino.
         cabecalhos.forEach(pedido::setHeader);
         if (corpo != null) pedido.setContent(corpo);

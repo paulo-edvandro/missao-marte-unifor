@@ -1,0 +1,25 @@
+# Blueprint Render.com para a API Spring Boot do Missao Marte
+# Documentacao completa em: exercicio10/fases/fase-05-servidor-ranking/servidor/DEPLOY.md
+services:
+  - type: web
+    name: missao-marte-api
+    runtime: docker
+    plan: free
+    rootDir: exercicio10/fases/fase-05-servidor-ranking/servidor
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/saude
+    envVars:
+      # PORT eh injetada automaticamente pelo Render e lida por server.port=${PORT:8080}
+      - key: MISSAOMARTE_ENDERECO
+        value: 0.0.0.0
+      # Segredo HMAC-SHA256 (>= 32 bytes UTF-8). generateValue gera valor forte automaticamente.
+      - key: MISSAOMARTE_JWT_SEGREDO
+        generateValue: true
+      # Banco PostgreSQL (ex.: jdbc:postgresql://<host>:5432/<banco> ou ?sslmode=require se externo).
+      # Preencha no painel do Render ao conectar o banco PostgreSQL.
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false

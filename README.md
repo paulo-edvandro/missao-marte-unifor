@@ -1,5 +1,15 @@
 # Missão Marte — projeto final
 
+## Versão final e download
+
+A branch de entrega é **main**, com a evolução de `develop` integrada em 04/12/2026 e histórico preservado.
+
+- [Baixar o jogo desktop e o APK Android](https://github.com/paulo-edvandro/missao-marte-unifor/releases/tag/entrega-2026-12-04). No Windows, extraia o ZIP e abra `bin/desktop.bat`; requer Java 17. O modo convidado funciona sem servidor.
+- [Relatório técnico atualizado em PDF](output/pdf/relatorio-final.pdf) e [Markdown](docs/relatorio-final.md).
+- [Orientações de envio e validação da versão final](docs/entrega-ava-04-12.md).
+
+A versão atual inclui passageiros por profissão, perigos em tempo real e disparos no modo difícil. Essas mudanças de 04/12 são intencionais e estão documentadas no README da Fase 7. A preparação de Render/PostgreSQL não comprova publicação em nuvem.
+
 Jogo acadêmico em Java da equipe Lucas, Emerson e Paulo. O cliente atual é a [Fase 7](exercicio10/fases/fase-07-evolucao-livre/README.md): libGDX com núcleo compartilhado, executáveis desktop e Android e uma regra de ritmo progressivo dos perigos. A API Spring Boot da [Fase 5](exercicio10/fases/fase-05-servidor-ranking/servidor/README.md) oferece cadastro, login, partidas, histórico e ranking. O jogo pode ser usado como convidado sem a API.
 
 ## Começar

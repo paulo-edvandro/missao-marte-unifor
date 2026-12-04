@@ -11,6 +11,8 @@ public interface ReprodutorAudio extends Disposable {
 
     void tocarColisao();
 
+    void tocarDestruicao();
+
     void tocarVitoria();
 
     void tocarDerrota();

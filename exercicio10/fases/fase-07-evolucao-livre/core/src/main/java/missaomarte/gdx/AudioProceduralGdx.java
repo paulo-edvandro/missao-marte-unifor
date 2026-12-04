@@ -15,6 +15,7 @@ public class AudioProceduralGdx implements ReprodutorAudio {
     private Sound somEmbarque;
     private Sound somResgate;
     private Sound somColisao;
+    private Sound somDestruicao;
     private Sound somVitoria;
     private Sound somDerrota;
     private boolean descartado;
@@ -40,6 +41,9 @@ public class AudioProceduralGdx implements ReprodutorAudio {
         }
         if (somColisao == null) {
             somColisao = criarSomDeWav(gerarWavColisao(0.18, 0.60));
+        }
+        if (somDestruicao == null) {
+            somDestruicao = criarSomDeWav(gerarWavChinelada());
         }
         if (somVitoria == null) {
             somVitoria = criarSomDeWav(gerarWavTons(new double[]{523.25, 659.25, 783.99, 1046.50}, new double[]{0.08, 0.08, 0.08, 0.16}, 0.55));
@@ -102,6 +106,29 @@ public class AudioProceduralGdx implements ReprodutorAudio {
             double grave = Math.sin(2.0 * Math.PI * (135.0 - 65.0 * (n / (double) totalAmostras)) * t);
             double amostra = (0.60 * grave + 0.40 * ruido) * envelope * volume;
             pcm[n] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(amostra * Short.MAX_VALUE)));
+        }
+        return empacotarWavPcm16Mono(pcm, TAXA_AMOSTRAGEM);
+    }
+
+    /** Batida curta de chinela: dois estalos de ruido e uma ressonancia grave. */
+    public static byte[] gerarWavChinelada() {
+        double duracaoSeg = 0.24;
+        int totalAmostras = (int) Math.round(duracaoSeg * TAXA_AMOSTRAGEM);
+        short[] pcm = new short[totalAmostras];
+        long semente = 0x71A9C0DEL;
+        double ruidoFiltrado = 0.0;
+        for (int n = 0; n < totalAmostras; n++) {
+            double t = (double) n / TAXA_AMOSTRAGEM;
+            semente = (semente * 25214903917L + 11L) & ((1L << 48) - 1);
+            double ruido = ((semente >>> 16) / (double) (1L << 31)) - 1.0;
+            ruidoFiltrado += (ruido - ruidoFiltrado) * 0.12;
+            double estalo = Math.exp(-Math.pow((t - 0.012) / 0.005, 2.0))
+                    + 0.5 * Math.exp(-Math.pow((t - 0.043) / 0.008, 2.0));
+            double corpo = t < 0.012 ? 0.0 : Math.exp(-(t - 0.012) * 22.0);
+            double grave = Math.sin(2.0 * Math.PI * (175.0 - 70.0 * t / duracaoSeg) * t);
+            double amostra = 0.85 * ruido * estalo
+                    + 0.42 * ruidoFiltrado * corpo + 0.20 * grave * corpo;
+            pcm[n] = (short) Math.round(Math.tanh(amostra * 1.8) * 0.96 * Short.MAX_VALUE);
         }
         return empacotarWavPcm16Mono(pcm, TAXA_AMOSTRAGEM);
     }
@@ -176,6 +203,13 @@ public class AudioProceduralGdx implements ReprodutorAudio {
     }
 
     @Override
+    public void tocarDestruicao() {
+        if (somDestruicao != null) {
+            somDestruicao.play(1.0f);
+        }
+    }
+
+    @Override
     public void tocarVitoria() {
         if (somVitoria != null) {
             somVitoria.play(0.75f);
@@ -211,6 +245,10 @@ public class AudioProceduralGdx implements ReprodutorAudio {
         if (somColisao != null) {
             somColisao.dispose();
             somColisao = null;
+        }
+        if (somDestruicao != null) {
+            somDestruicao.dispose();
+            somDestruicao = null;
         }
         if (somVitoria != null) {
             somVitoria.dispose();

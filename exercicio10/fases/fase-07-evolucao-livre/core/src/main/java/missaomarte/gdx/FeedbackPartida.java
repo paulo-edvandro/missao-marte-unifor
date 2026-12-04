@@ -50,13 +50,18 @@ public class FeedbackPartida {
         int movimentosAtuais = sessao.getMovimentos();
 
         boolean houveColisao = aviso == Aviso.COLISAO || vidasAtuais < vidasAnteriores;
+        boolean naveDestruida = houveColisao && vidasAnteriores > 0 && vidasAtuais == 0;
         boolean houveEntrega = aviso == Aviso.ENTREGA;
         boolean houveEmbarque = aviso == Aviso.EMBARQUE;
         boolean houveMovimento = movimentosAtuais > movimentosAnteriores;
 
         if (houveColisao) {
             ativarEfeito(TipoEfeitoVisual.COLISAO, DURACAO_EFEITO_COLISAO);
-            audio.tocarColisao();
+            if (naveDestruida) {
+                audio.tocarDestruicao();
+            } else {
+                audio.tocarColisao();
+            }
         } else if (houveEntrega) {
             ativarEfeito(TipoEfeitoVisual.RESGATE, DURACAO_EFEITO_DESTAQUE);
             audio.tocarResgate();
@@ -70,7 +75,7 @@ public class FeedbackPartida {
         if (situacaoAnterior == Situacao.EM_ANDAMENTO && situacao != Situacao.EM_ANDAMENTO) {
             if (situacao == Situacao.VITORIA) {
                 audio.tocarVitoria();
-            } else if (situacao == Situacao.DERROTA) {
+            } else if (situacao == Situacao.DERROTA && !naveDestruida) {
                 audio.tocarDerrota();
             }
         }

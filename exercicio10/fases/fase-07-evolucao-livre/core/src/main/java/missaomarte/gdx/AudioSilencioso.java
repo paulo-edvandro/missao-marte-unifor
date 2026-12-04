@@ -10,6 +10,7 @@ public class AudioSilencioso implements ReprodutorAudio {
     private int embarques;
     private int resgates;
     private int colisoes;
+    private int destruicoes;
     private int vitorias;
     private int derrotas;
     private boolean descartado;
@@ -36,6 +37,12 @@ public class AudioSilencioso implements ReprodutorAudio {
     public void tocarColisao() {
         colisoes++;
         eventos.add("COLISAO");
+    }
+
+    @Override
+    public void tocarDestruicao() {
+        destruicoes++;
+        eventos.add("DESTRUICAO");
     }
 
     @Override
@@ -68,6 +75,10 @@ public class AudioSilencioso implements ReprodutorAudio {
 
     public int getColisoes() {
         return colisoes;
+    }
+
+    public int getDestruicoes() {
+        return destruicoes;
     }
 
     public int getVitorias() {
